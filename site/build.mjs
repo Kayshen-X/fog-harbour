@@ -18,7 +18,7 @@ const assets=['badge.png','settings.png','portraits.png','logbook.png','insignia
 const script=load('game/game.js')
 const background=script.match(/"url":"(asset\d+\.jpg)"/)?.[1]
 if(!background)throw Error('Expected Nova backdrop')
-const files=[background,...assets,'runtime.js','game.js']
+const files=[background,...assets,'social.js','SOCIAL-LICENSES.txt','runtime.js','game.js']
 mkdirSync(out,{recursive:true})
 const allowed=new Set([...files,'index.html','game.css','pages.js','analytics.js','Firebase-LICENSE.txt','LICENSE','OP-Nova-LICENSE.txt','.nojekyll'])
 for(const f of readdirSync(out)) if(!allowed.has(f))throw Error('Unexpected file in Pages output: '+f)
@@ -29,8 +29,8 @@ const base='https://kayshen-x.github.io/fog-harbour/'
 const policy=[
   "default-src 'none'", "base-uri 'none'", "form-action 'none'", "style-src 'self'",
   "script-src 'self' https://www.googletagmanager.com",
-  "img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com",
-  "connect-src 'self' https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
+  "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
+  "connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
 ].join('; ')
 const html=`<!doctype html>
 <html lang="zh-CN">
@@ -52,6 +52,7 @@ const html=`<!doctype html>
     <canvas id="play" aria-label="雾港夜局。按数字 1 到 5 选牌，空格出牌，Q 质疑，E 窥潮，H 查看规则。"></canvas>
     <p id="status" role="status">正在点亮雾港的船灯…</p>
   </main>
+  ${load('social/panel.html')}
   ${load('site/panel.html')}
   <script src="runtime.js"></script>
   <script src="game.js"></script>

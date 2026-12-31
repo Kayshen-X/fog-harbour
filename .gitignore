@@ -31,3 +31,5 @@ qa/*
 !qa/nova.png
 !qa/judge.png
 发行包/
+!qa/friends-table.png
+!qa/score-preview.png

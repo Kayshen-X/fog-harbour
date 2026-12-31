@@ -15,7 +15,7 @@ function fromSeat(id,x,y,z){
   return [X+(x*cos(a)+z*sin(a))*k,y*k,Z+(z*cos(a)-x*sin(a))*k]
 }
 function modelGuest(g,p){
-  const id=p.i,role=animals[id],t=sceneTime, [x,z,a,k]=seats[id],s=state;
+  const id=p.i,avatar=p.avatar||id,role=animals[avatar],t=sceneTime, [x,z,a,k]=seats[id],s=state;
   const doomed=s.phase==='result'&&s.result.loser===id;
   const drop=doomed?ease((timer-.3)/1.1):0;
   const dead=!p.hp&&(!doomed||drop>.996);
@@ -53,15 +53,15 @@ function modelGuest(g,p){
     const ex=m*.51,ez=.164+.189*give,ey=.139+.043*give-off;
     const wx=fingerX+.064*m,wz=fingerZ-.067,wy=fingerY;
     const dx=wx-ex,dy=wy-ey,dz=wz-ez,angle=Math.atan2(dx,dz),pitch=-Math.atan2(dy,Math.hypot(dx,dz));
-    g.ellipsoid(...fromSeat(id,m*.487,.219-off,.083+.105*give),.178*k,.205*k,.187*k,arms[id],a,-.54,.1*m);
-    g.ellipsoid(...fromSeat(id,ex,ey,ez),.143*k,.133*k,.143*k,arms[id],a);
+    g.ellipsoid(...fromSeat(id,m*.487,.219-off,.083+.105*give),.178*k,.205*k,.187*k,arms[avatar],a,-.54,.1*m);
+    g.ellipsoid(...fromSeat(id,ex,ey,ez),.143*k,.133*k,.143*k,arms[avatar],a);
     const span=Math.hypot(dx,dy,dz);
-    g.ellipsoid(...fromSeat(id,ex+.456*dx,ey+.456*dy,ez+.456*dz),.123*k,.115*k,(.078+.5*span)*k,arms[id],a+angle,pitch);
+    g.ellipsoid(...fromSeat(id,ex+.456*dx,ey+.456*dy,ez+.456*dz),.123*k,.115*k,(.078+.5*span)*k,arms[avatar],a+angle,pitch);
     const cuff=(dist,radius,len,color)=>{
       let d=1-dist/span;
       g.cylinder(...fromSeat(id,ex+d*dx,ey+d*dy,ez+d*dz),radius*k,len*k,color,a+angle,PI/2+pitch)
     };
-    cuff(.072,.115,.109,['','#0d3e42','#19253f','#622031'][id]);
+    cuff(.072,.115,.109,['','#0d3e42','#19253f','#622031'][avatar]);
     cuff(.113,.121,.014,'#eab65d');cuff(.096,.119,.006,'#91623c');
     cuff(.027,.112,.012,'#f3ba62');
     mesh(g,role+'paw',...fromSeat(id,fingerX,fingerY,fingerZ),k*.974,a-.122*m,-.12+.57*give,(m===1?PI:0)+.08*m-.22*give)

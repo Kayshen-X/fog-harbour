@@ -1023,10 +1023,10 @@ if (host) {
     updateVisibility();
   });
   updateVisibility();
-  window.addEventListener("blur", clear);
+  window.addEventListener("blur", clear); window.addEventListener("fog-modal", clear);
   for (const type of ["keydown", "keyup"])
     window.addEventListener(type, (e) => {
-      if (hidden || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (hidden || window.fogFriends?.busy() || e.altKey || e.metaKey || e.ctrlKey) return;
       const k = e.key === " " ? "space" : e.key.toLowerCase().replace(/^arrow/, "");
       if (end && type === "keydown" && (k === "enter" || k === "r")) start();
       else key(k, type === "keydown");
@@ -1215,7 +1215,7 @@ function fail(err) {
 }
 function tick(now) {
   try {
-    if (!hidden && !end && !window.harbourHost.busy()) {
+    if (!hidden && !end && !window.harbourHost.busy() && (!window.fogFriends?.busy() || last==null)) {
       const dt = last == null ? 1 / 60 : Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       const [commands, result] = JSON.parse(step(dt, JSON.stringify(input)));
@@ -1654,7 +1654,7 @@ function fromSeat(id,x,y,z){
   return [X+(x*cos(a)+z*sin(a))*k,y*k,Z+(z*cos(a)-x*sin(a))*k]
 }
 function modelGuest(g,p){
-  const id=p.i,role=animals[id],t=sceneTime, [x,z,a,k]=seats[id],s=state;
+  const id=p.i,avatar=p.avatar||id,role=animals[avatar],t=sceneTime, [x,z,a,k]=seats[id],s=state;
   const doomed=s.phase==='result'&&s.result.loser===id;
   const drop=doomed?ease((timer-.3)/1.1):0;
   const dead=!p.hp&&(!doomed||drop>.996);
@@ -1692,15 +1692,15 @@ function modelGuest(g,p){
     const ex=m*.51,ez=.164+.189*give,ey=.139+.043*give-off;
     const wx=fingerX+.064*m,wz=fingerZ-.067,wy=fingerY;
     const dx=wx-ex,dy=wy-ey,dz=wz-ez,angle=Math.atan2(dx,dz),pitch=-Math.atan2(dy,Math.hypot(dx,dz));
-    g.ellipsoid(...fromSeat(id,m*.487,.219-off,.083+.105*give),.178*k,.205*k,.187*k,arms[id],a,-.54,.1*m);
-    g.ellipsoid(...fromSeat(id,ex,ey,ez),.143*k,.133*k,.143*k,arms[id],a);
+    g.ellipsoid(...fromSeat(id,m*.487,.219-off,.083+.105*give),.178*k,.205*k,.187*k,arms[avatar],a,-.54,.1*m);
+    g.ellipsoid(...fromSeat(id,ex,ey,ez),.143*k,.133*k,.143*k,arms[avatar],a);
     const span=Math.hypot(dx,dy,dz);
-    g.ellipsoid(...fromSeat(id,ex+.456*dx,ey+.456*dy,ez+.456*dz),.123*k,.115*k,(.078+.5*span)*k,arms[id],a+angle,pitch);
+    g.ellipsoid(...fromSeat(id,ex+.456*dx,ey+.456*dy,ez+.456*dz),.123*k,.115*k,(.078+.5*span)*k,arms[avatar],a+angle,pitch);
     const cuff=(dist,radius,len,color)=>{
       let d=1-dist/span;
       g.cylinder(...fromSeat(id,ex+d*dx,ey+d*dy,ez+d*dz),radius*k,len*k,color,a+angle,PI/2+pitch)
     };
-    cuff(.072,.115,.109,['','#0d3e42','#19253f','#622031'][id]);
+    cuff(.072,.115,.109,['','#0d3e42','#19253f','#622031'][avatar]);
     cuff(.113,.121,.014,'#eab65d');cuff(.096,.119,.006,'#91623c');
     cuff(.027,.112,.012,'#f3ba62');
     mesh(g,role+'paw',...fromSeat(id,fingerX,fingerY,fingerZ),k*.974,a-.122*m,-.12+.57*give,(m===1?PI:0)+.08*m-.22*give)
@@ -1953,7 +1953,7 @@ function seatsHUD(g){
   for(let p of s.players.slice(1)){
     const id=p.i,cur=s.turn===id&&s.phase==='turn',q=g.project(...fromSeat(id,0,-.006,.683));
     const x=q.x+(id===1?23:id===3?-23:0),y=q.y+(id===2?14:20);
-    const w=156+s.hp*17;
+    const wide=Array.from(p.name).length>2, w=156+s.hp*17+(wide?34:0);
     if(!p.hp){brass(g,x,y,142,34,4);txt(g,p.name+'  ·  离桌',x,y,15,muted);continue}
     brass(g,x,y,w,39,cur?2:3,cur);
     txt(g,p.name,x-w/2+48,y,17,cur?'#ffe3a3':cream,'center',830);
@@ -1978,7 +1978,52 @@ function speak(g){
   brass(g,x,y,w+62,41,5);
   txt(g,tag+v.t,x,y,16,'#3a211c','center',700)
 }
-function humanTurn(){return state.turn===0&&state.phase==='turn'&&!forced()}
+// The network host publishes a different, rotated view for each seat.
+// Rendering clocks stay local. No peer may drive the dealer by advancing dt.
+const friends=typeof globalThis!=='undefined'?globalThis.fogFriends:null;
+const originalNames=names.slice();
+let onlineKey='',soloSave=null,finishedGame='';
+function syncView(dt){
+  const snap=friends&&friends.current;
+  if(!snap){
+    if(soloSave){
+      state=soloSave.state;timer=soloSave.timer;soloSave=null;onlineKey='';panel='';
+      names.splice(0,4,...originalNames);noticeTime=0
+    }
+    return false
+  }
+  const v=snap.view,key=snap.game+'-'+v.revision;
+  if(!soloSave){soloSave={state,timer};panel='';noticeTime=0}
+  if(onlineKey!==key){
+    const prev=state,same=onlineKey.startsWith(snap.game+'-'),repeat=same&&v.round===prev.round;
+    const keep=repeat&&v.phase==='turn'&&prev.phase==='turn'&&v.turn===prev.turn;
+    onlineKey=key;timer=0;
+    state={...v,age:repeat?prev.age:.6,turnTime:0,selected:keep?prev.selected:[],
+      rises:keep?prev.rises:[0,0,0,0,0],ai:null,
+      flight:v.last?{by:v.last.by,age:v.phase==='flight'?0:1}:null};
+    names.splice(0,4,...v.players.map(p=>p.name));
+    if(!repeat)sound('deal');
+    if(v.phase==='flight')sound('swish');
+    if(v.phase==='call')sound('call');
+    if(v.phase==='flip')sound('flip');
+    if(v.phase==='result')sound(v.result.loser===0?'lose':'win');
+    if(v.phase==='end'&&finishedGame!==snap.game){
+      finishedGame=snap.game;panel='';metric('game_end',v.round,v.players[0].hp>0)
+    }
+    if(same&&prev.plays===0&&v.plays>0)metric('game_start');
+    if(same&&v.scanned!==null&&prev.scanned===null){sound('peek');metric('peek_used',v.round)}
+    if(same&&v.phase==='flip'&&!v.result.forced&&v.result.caller===0)metric('challenge_made',v.round,v.result.lie)
+  }
+  timer+=dt;noticeTime-=dt;state.age+=dt;state.turnTime+=dt;
+  if(state.flight)state.flight.age+=dt;
+  if(state.speech)state.speech.age+=dt;
+  return true
+}
+function humanTurn(){return state.turn===0&&state.phase==='turn'&&!forced()&&(!state.online||(friends.table.ready&&!friends.table.pending))}
+function doMove(type,ids){
+  if(state.online){friends.send(type,ids);return}
+  if(type==='peek')inspect();else if(type==='challenge')challenge();else play(ids)
+}
 function choose(j){
   if(!humanTurn())return;
   const s=state,p=s.players[0],a=s.selected,k=a.indexOf(j);
@@ -2007,12 +2052,12 @@ function hand(g,i,dt){
   g.glow(70,662,193,'#030a12df');
   txt(g,'我的船灯',55,568,18,cream,'left',790);lamps(g,178,568,p.hp,s.hp,1.42);
   const canPeek=ready&&!!s.last&&p.peek;
-  if(button(g,i,137,628,215,57,p.peek?'窥 潮  ·  1':s.scanned!==null?'窥见'+ranks[s.scanned]:'窥潮已用','E',0,canPeek,17)||i.hit.e&&canPeek)inspect();
+  if(button(g,i,137,628,215,57,p.peek?'窥 潮  ·  1':s.scanned!==null?'窥见'+ranks[s.scanned]:'窥潮已用','E',0,canPeek,17)||i.hit.e&&canPeek)doMove('peek');
   txt(g,s.scanned!==null?'刚才偷看的是「'+ranks[s.scanned]+'」':p.peek?'每局可偷看一张暗牌':'本局已使用窥潮',137,676,14,s.scanned!==null?aqua:muted);
   const playOk=ready&&sel>0,callOk=ready&&!!s.last;
   let tryPlay=button(g,i,1138,579,226,62,sel?'扣 '+sel+' 张':'出 牌','空格',1,playOk,22)||i.hit.space&&playOk;
   let tryCall=button(g,i,1138,647,226,60,'质 疑','Q',2,callOk,20)||i.hit.q&&callOk;
-  if(tryPlay)play(s.selected);else if(tryCall)challenge()
+  if(tryPlay)doMove('play',s.selected);else if(tryCall)doMove('challenge')
 }
 function banner(g){
   const s=state,cnt=s.selected.length;
@@ -2021,6 +2066,8 @@ function banner(g){
   else if(s.phase==='call'){str=names[s.result.caller]+(s.result.forced?' 验末手':' 提出质疑')+'　·　翻牌';accent=gold}
   else if(s.phase==='flight')str=names[s.last.by]+' 扣下了 '+s.last.cards.length+' 张牌';
   else if(forced()){str=names[s.last.by]+' 手牌出尽　·　自动验牌';accent=gold}
+  else if(s.online&&!s.players[0].hp){str='观战中　·　'+names[s.turn]+'行动'}
+  else if(s.online&&s.turn&&s.players[s.turn].human){str=names[s.turn]+' 正在考虑　'+friends.remaining()+' 秒'}
   else if(s.turn){
     if(s.scanned!==null&&s.turnTime<1.14)str=names[s.turn]+' 正在窥潮';
     else str=s.ai&&s.ai.via==='wait'?names[s.turn]+' · AI 思考中 '+Math.floor(s.turnTime)+'s':names[s.turn]+' 正在考虑'+'.'.repeat(1+Math.floor(s.turnTime*3)%3);
@@ -2029,6 +2076,8 @@ function banner(g){
     str='报 '+cnt+' 张'+ranks[s.target]+'　·　'+(lie?'这手有诈':'全是真牌');accent=lie?blood:aqua
   }else if(s.last)str='轮到你了　·　跟牌或质疑';
   else str='你先出　·　任选 1–3 张暗扣';
+  if(s.online&&humanTurn())str+='　'+friends.remaining()+'s';
+  if(s.online&&friends.table.pending)str='正在同步…';
   const y=cnt?465:482,w=Array.from(str).length*17+42;
   g.glow(640,y,175,'#06121a70');
   g.line(640-w/2-19,y,640-w/2-4,y,'#e6c58880',1);g.line(640+w/2+4,y,640+w/2+19,y,'#e6c58880',1);
@@ -2036,7 +2085,7 @@ function banner(g){
   txt(g,str,640,y+2,18,'#071317');txt(g,str,640,y,18,accent,'center',650);
   if(s.last&&s.phase!=='flight'){
     const str=names[s.last.by]+' 报 '+s.last.cards.length+' 张'+ranks[s.target];
-    brass(g,640,386,188,31,4);txt(g,str,640,386,15.8,gold)
+    brass(g,640,386,Array.from(str).length>10?218:188,31,4);txt(g,str,640,386,15.8,gold)
   }
 }
 function overlay(g,i){
@@ -2088,27 +2137,40 @@ function result(g,i){
   if(!show)return;
   txt(g,r.lie?'谎言被识破':'全部属实',640,468,30,r.lie?blood:aqua,'center',800);
   txt(g,person+'熄灭一盏灯'+(out?'，离开牌桌。':'，还剩 '+s.players[r.loser].hp+' 盏。'),640,506,17,cream);
-  if(button(g,i,640,557,198,45,over()?'查看结局':'下一轮','空格',1)||i.hit.space)advance(g)
+  if(s.online){
+    const last=live().length===1,owner=friends.table.owner;
+    if(owner){
+      if(button(g,i,640,557,221,45,(last?'查看结局':'下一轮')+' · '+friends.remaining(),'空格',1,true,17)||i.hit.space)friends.send('advance')
+    }else txt(g,friends.remaining()+' 秒后'+(last?'查看结局':'自动进入下一轮'),640,555,17,gold)
+  }else if(button(g,i,640,557,198,45,over()?'查看结局':'下一轮','空格',1)||i.hit.space)advance(g)
 }
 function finishPanel(g,i){
   let s=state,won=s.players[0].hp>0;
   g.rect(0,0,1280,720,'#080915a3');tile(g,640,365,545,413,'#111923f7',gold);
   if(hostPort||g.has('badge'))g.sprite('badge',640,220,102,102);else icon(g,3,640,224,38,gold,'#111923');
   txt(g,won?'灯火长明':'船灯已熄',640,295,39,won?gold:cream,'center',800);
-  txt(g,won?'雾散了，只有你还坐在牌桌前。':'第 '+s.round+' 轮，你离开了雾港的牌桌。',640,349,18,muted);
+  txt(g,s.online?'好友局　·　'+(won?'你':s.winner)+' 赢下本局':won?'雾散了，只有你还坐在牌桌前。':'第 '+s.round+' 轮，你离开了雾港的牌桌。',640,349,18,muted);
   ['参加轮数','识破谎言','诈唬过关'].forEach((a,j)=>{
     let x=490+j*150;txt(g,[s.round,s.hits+' / '+s.checks,s.escaped+' / '+s.bluffs][j],x,410,26,cream);txt(g,a,x,444,15,gold)
   });
-  if(button(g,i,640,510,196,51,'再来一局','空格',1)||i.hit.space)advance(g)
+  if(friends&&button(g,i,531,510,184,51,'分享战绩','',0)){
+    friends.showScore({online:!!s.online,won,round:s.round,hits:s.hits,checks:s.checks,escaped:s.escaped,bluffs:s.bluffs})
+  }
+  if(button(g,i,friends?740:640,510,196,51,s.online?'返回房间':'再来一局','空格',1)||i.hit.space){
+    if(s.online)friends.lobby();else advance(g)
+  }
 }
 function frame(dt,i,g){
   if(!state)newGame(g);
   if(hostPort&&hostPort.busy()){dt=0}
   sceneTime+=dt;
-  if(!panel)update(dt);
+  if(!syncView(dt)&&!panel)update(dt);
   world(g,dt,i);
   if(panel){overlay(g,i);return}
   const s=state;
+  if(friends&&(button(g,i,343,42,145,47,s.online?'房间 · '+(friends.table.owner?'房主':'好友'):'好友房','',0,true,17)||i.hit.f)){
+    friends.open()
+  }
   if(s.phase==='end'){finishPanel(g,i);return}
   if(s.phase==='result'||s.phase==='flip'){result(g,i);return}
   top(g,i);seatsHUD(g);speak(g);banner(g);if(!panel)hand(g,i,dt)

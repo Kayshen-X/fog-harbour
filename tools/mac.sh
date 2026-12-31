@@ -26,8 +26,8 @@ cat > "$app/Info.plist" <<'EOF'
 <key>CFBundleName</key><string>雾港夜局</string>
 <key>CFBundleDisplayName</key><string>雾港夜局</string>
 <key>CFBundleIdentifier</key><string>cn.zseven.nova.fogharbour</string>
-<key>CFBundleVersion</key><string>3</string>
-<key>CFBundleShortVersionString</key><string>1.1.1</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleExecutable</key><string>Harbour</string>
 <key>CFBundleIconFile</key><string>Harbour</string>

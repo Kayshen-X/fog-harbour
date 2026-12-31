@@ -1,0 +1,58 @@
+<dialog id="friends" class="harbour-dialog" aria-labelledby="room-title">
+  <aside class="room-art">
+    <strong>雾 港 夜 局</strong>
+    <span>FOG HARBOUR</span>
+  </aside>
+  <section class="room-panel">
+    <div class="room-head">
+      <div><small>私 人 牌 桌　 /　 2 – 4 人</small><h2 id="room-title">好友房</h2></div>
+      <button class="room-x" id="room-close" aria-label="关闭好友房">×</button>
+    </div>
+    <div id="room-entry">
+      <label for="nick">你的称呼</label>
+      <input id="nick" maxlength="4" placeholder="可选，最多四个字" autocomplete="off">
+      <button class="brass primary" id="host-room">创建好友房</button>
+      <div class="seam">或加入朋友的牌桌</div>
+      <label for="room-code">邀请链接或房间码</label>
+      <input id="room-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="260" placeholder="粘贴链接，或填入 16 位房间码">
+      <button class="brass" id="join-room">加入房间</button>
+      <p class="room-note">免注册，空位由电脑补齐。房主负责发牌和判定，适合熟人对局。连接时会使用 PeerJS 信令服务和 WebRTC，可能向对方显示网络地址。</p>
+    </div>
+    <div id="room-live" hidden>
+      <div class="invite">
+        <canvas id="room-qr" width="160" height="160" aria-label="扫码加入当前牌桌"></canvas>
+        <div>
+          <small id="room-state">邀请朋友入座</small>
+          <strong id="code-print"></strong>
+          <div class="room-row"><button id="copy-link">复制链接</button><button id="send-link">分享邀请</button></div>
+        </div>
+      </div>
+      <input id="link-out" readonly aria-label="房间邀请链接" hidden>
+      <div class="room-head seat-count"><h3>当前牌手</h3><span id="seat-count"></span></div>
+      <div id="friends-list"></div>
+      <p class="room-note" id="room-tip"></p>
+      <button class="brass primary" id="room-start">开始对局</button>
+      <button class="brass" id="room-resume" hidden>回到牌桌</button>
+      <button class="brass" id="room-retry" hidden>重新连接</button>
+      <button class="quiet" id="room-leave">离开房间</button>
+    </div>
+    <div id="room-message" role="status" aria-live="polite"></div>
+  </section>
+</dialog>
+<dialog class="harbour-dialog" aria-labelledby="score-title" id="score-sheet">
+  <canvas id="score-card" width="1024" height="1536" aria-label="本局战报"></canvas>
+  <section class="room-panel">
+    <div class="room-head">
+      <div><small>雾 港 夜 局　 /　 牌 局 记 录</small><h2 id="score-title">分享战绩</h2></div>
+      <button class="room-x" id="score-close" aria-label="关闭分享">×</button>
+    </div>
+    <p id="score-caption"></p>
+    <button class="brass primary" id="send-score">分享战报</button>
+    <button class="brass" id="save-score">保存战报图</button>
+    <button class="quiet" id="copy-score">复制战绩和试玩链接</button>
+    <textarea id="score-out" aria-label="可复制战绩" readonly hidden></textarea>
+    <p class="room-note">二维码只指向公开试玩页。战报不含房间码、牌面或其他牌手的信息。</p>
+    <div id="score-message" role="status"></div>
+  </section>
+</dialog>
+<script src="social.js"></script>

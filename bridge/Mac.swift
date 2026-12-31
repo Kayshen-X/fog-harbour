@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import UniformTypeIdentifiers
 
 final class RejectRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
@@ -10,6 +11,7 @@ final class RejectRedirects: NSObject, URLSessionTaskDelegate {
 final class Table: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     let test = CommandLine.arguments.contains("--check")
     var window: NSWindow!
+    var sharePicker: NSSharingServicePicker?
     var browser: WKWebView!
     var index: URL!
     let session: URLSession = {
@@ -96,10 +98,21 @@ final class Table: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRe
           by('copy').click();by('apply').click();
           if(window.harbourHost.count()!==3)return 'seats mismatch';
         } else {by('x').click()}
+        if(!window.fogFriends)return 'rooms shell not loaded';
+        window.fogFriends.showScore({won:true,online:false,round:5,hits:2,checks:2,bluffs:3,escaped:2});
+        for(let i=0;i<50&&by('save-score').disabled;i++)await wait(80);
+        if(by('save-score').disabled || by('score-card').toDataURL('image/png').length<50000)return 'score error';
+        by('score-close').click();
+        if(testRoom) {
+          window.fogFriends.open();by('host-room').click();
+          for(let i=0;i<160&&!window.fogFriends.table?.ready;i++)await wait(100);
+          if(!window.fogFriends.table?.ready)return 'room smoke test: '+by('room-message').textContent;
+          window.fogFriends.table.close();
+        }
         return frame;
         """
         let port = Int(ProcessInfo.processInfo.environment["FOG_TEST_PORT"] ?? "") ?? 0
-        browser.callAsyncJavaScript(js,arguments:["port":port],in:nil,in:.page) { result in
+        browser.callAsyncJavaScript(js,arguments:["port":port,"testRoom":ProcessInfo.processInfo.environment["FOG_TEST_ROOM"]=="1"],in:nil,in:.page) { result in
             switch result {
             case .success(let value):
                 if let raw=value as? String, raw.hasPrefix("data:image/png;base64,"),
@@ -120,8 +133,31 @@ final class Table: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRe
     }
     func userContentController(_ userContentController: WKUserContentController,didReceive message: WKScriptMessage,replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, browser.url?.standardizedFileURL == index,
-              let call = message.body as? [String:Any],
-              let str = call["url"] as? String,
+              let call = message.body as? [String:Any] else {
+            replyHandler(nil,"Invalid request")
+            return
+        }
+        if let encoded = (call["saveReport"] ?? call["shareReport"]) as? String {
+            guard !test, encoded.hasPrefix("data:image/png;base64,"), encoded.count<16000000,
+                  let data=Data(base64Encoded:String(encoded.dropFirst(22))),
+                  let photo=NSImage(data:data) else {replyHandler(nil,"Invalid card");return}
+            if call["shareReport"] != nil {
+                sharePicker=NSSharingServicePicker(items:[photo])
+                sharePicker?.show(relativeTo:browser.bounds,of:browser,preferredEdge:.minY)
+                replyHandler(["saved":true],nil)
+            } else {
+                let panel=NSSavePanel()
+                panel.nameFieldStringValue="雾港夜局-战报.png"
+                panel.allowedContentTypes=[.png]
+                panel.beginSheetModal(for:window){ result in
+                    guard result == .OK,let url=panel.url else {replyHandler(["saved":false],nil);return}
+                    do {try data.write(to:url,options:.atomic);replyHandler(["saved":true],nil)}
+                    catch {replyHandler(nil,"Save failed")}
+                }
+            }
+            return
+        }
+        guard let str = call["url"] as? String,
               let url = URL(string:str), let host = url.host,
               url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
               let kind = call["protocol"] as? String,

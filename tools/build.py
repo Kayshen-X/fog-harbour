@@ -24,9 +24,16 @@ def package(target):
     data=json.loads(subprocess.check_output([nova,'--project',project,'package',json.dumps(dict(target=target))],text=True))
     print(data)
     return data
-build=package('web')
-path=pathlib.Path(build['folder'])
+# Optional reuse of an unmodified Nova Web export for script-only changes.
+stock=os.environ.get('NOVA_WEB_TEMPLATE')
+path=pathlib.Path(stock) if stock else pathlib.Path(package('web')['folder'])
 for f in path.iterdir():
     if f.is_file():shutil.copy2(f,root/'game'/f.name)
+if stock:
+    js=root/'game/game.js'
+    text=js.read_text()
+    begin=text.index('const dims={')
+    end=text.index('\n        return frame;',begin)
+    js.write_text(text[:begin]+code+text[end:])
 if (root/'bridge/enhance.py').exists():subprocess.run([sys.executable,root/'bridge/enhance.py'],check=True)
 if '--mac' in sys.argv:package('macos')

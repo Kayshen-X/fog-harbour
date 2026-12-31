@@ -1,11 +1,13 @@
 """Add the local bridge, candle lighting and higher-resolution canvas to a clean Nova Web build."""
-import pathlib,shutil
+import pathlib,shutil,subprocess
 src=pathlib.Path(__file__).parent
 out=src.parent/'game'
+social=src.parent/'social'
+subprocess.run(['node',src.parent/'tools/bundle-social.mjs'],check=True)
 p=out/'index.html'
-p.write_text(p.read_text().replace("default-src 'none';","default-src 'none'; connect-src 'self';").replace('<title>OP Nova</title>','<title>雾港夜局</title><link rel="icon" type="image/png" href="badge.png">').replace('<script src="runtime.js"></script>',(src/'panel.html').read_text()+'<script src="runtime.js"></script>'))
+p.write_text(p.read_text().replace("img-src 'self';","img-src 'self' data:;").replace("default-src 'none';","default-src 'none'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com;").replace('<title>OP Nova</title>','<title>雾港夜局</title><link rel="icon" type="image/png" href="badge.png">').replace('<script src="runtime.js"></script>',(social/'panel.html').read_text()+(src/'panel.html').read_text()+'<script src="runtime.js"></script>'))
 q=out/'game.css'
-q.write_text(q.read_text()+(src/'panel.css').read_text())
+q.write_text(q.read_text()+(src/'panel.css').read_text()+(social/'panel.css').read_text())
 for file in ('port.js','protocol.js','badge.png'):shutil.copy2(src/file,out/file)
 p=out/'game.js'
 s=p.read_text()
@@ -47,8 +49,12 @@ edit('vec3 c=C*(ambient+(1.1-ambient)*d*(1.-sh));','''vec3 c=C*(ambient*vec3(.81
         }''')
 edit('Math.max(12, Math.min(34,','Math.max(3.55, Math.min(5,')
 edit('Math.min(2, (host ? m.pixelRatio : window.devicePixelRatio) || 1, 2048 /','Math.min(2, Math.max(1.35, (host ? m.pixelRatio : window.devicePixelRatio) || 1), 2048 /')
-edit('if (e.altKey || e.metaKey || e.ctrlKey) return;', 'if (hidden || e.altKey || e.metaKey || e.ctrlKey) return;')
-edit('if (!hidden && !end) {','if (!hidden && !end && !window.harbourHost.busy()) {')
+for check in ('if (hidden || e.altKey','if (e.altKey'):
+    if check in s:
+        edit(check,'if (hidden || window.fogFriends?.busy() || e.altKey')
+        break
+edit('if (!hidden && !end) {','if (!hidden && !end && !window.harbourHost.busy() && (!window.fogFriends?.busy() || last==null)) {')
+edit('window.addEventListener("blur", clear);','window.addEventListener("blur", clear); window.addEventListener("fog-modal", clear);')
 from expression import inject
 inject(edit)
 import json

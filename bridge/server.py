@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import json,http.client,sys,webbrowser,ssl,pathlib,os,threading
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]/'game'
-files={'/badge.png':'image/png','/index.html':'text/html; charset=utf-8','/game.css':'text/css; charset=utf-8','/runtime.js':'text/javascript','/port.js':'text/javascript','/protocol.js':'text/javascript','/game.js':'text/javascript'}
+files={'/social.js':'text/javascript','/badge.png':'image/png','/index.html':'text/html; charset=utf-8','/game.css':'text/css; charset=utf-8','/runtime.js':'text/javascript','/port.js':'text/javascript','/protocol.js':'text/javascript','/game.js':'text/javascript'}
 for name in ('faces.png','plates.png','settings.png','portraits.png','logbook.png','insignia.png'):files['/'+name]='image/png'
 for file in ROOT.glob('asset*.jpg'):files['/'+file.name]='image/jpeg'
 def forward(call):
