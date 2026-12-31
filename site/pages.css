@@ -9,3 +9,6 @@
 #settings #x{font-size:21px}
 #settings .toggle{justify-content:space-between;font:800 19px var(--song);color:#ffdc94}
 @media(max-width:640px){#settings #roster>div{grid-template-columns:auto;justify-items:center}#settings .sheet{padding:17px}}
+#npc-window{background:transparent;border:0;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;overflow:hidden;padding:0;margin:auto}
+#npc-window::backdrop{background:#020b0ebd;backdrop-filter:blur(7px)}
+#npc-window iframe{width:100%;height:100%;display:block;border:none}

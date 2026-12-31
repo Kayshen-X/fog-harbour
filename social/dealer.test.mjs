@@ -46,3 +46,54 @@ test('timed transitions finish with one winner even after the host is eliminated
  }
  assert(hostLost)
 })
+function afterHuman(){
+  const players=seats.map((p,i)=>({...p,human:i<2}))
+  const d=makeDealer(players)
+  assert.equal(d.plan(),null)
+  assert(d.action(0,{type:'play',cards:[1]},0))
+  d.tick()
+  assert.equal(d.plan(),null)
+  assert(d.action(1,{type:'play',cards:[0]},d.view(1).revision))
+  d.tick()
+  return d
+}
+test('room AI sees only its own cards and anonymous seats, never a seat token or nickname',()=>{
+  const d=afterHuman(), job=d.plan()
+  assert.equal(job.seat,2)
+  assert.deepEqual(job.view.hand.length,5)
+  assert.deepEqual(job.view.last,{seat:1,count:1})
+  assert.equal(JSON.stringify(job).includes('private-seat'),false)
+  assert.equal(job.view.table[0].name,'玩家1')
+  assert.equal(job.view.table[1].name,'玩家2')
+  assert(job.view.table.every(p=>!p.hand&&!p.used))
+  assert(!d.action(2,{type:'play',cards:[0]},job.rev))
+  assert(d.resolve(job,{action:'play',cards:[1,3],say:'来一手。'},true))
+  assert.equal(d.view(0).speech.via,'api')
+  assert.deepEqual(d.view(0).last.cards,[null,null])
+  assert(!d.resolve(job,{action:'challenge'},true))
+  d.tick()
+  const next=d.plan()
+  assert.equal(next.seat,3)
+  assert.equal(d.resolve(next,{action:'challenge'},true),true)
+  if(next.peek)assert(d.resolve(d.plan(),{action:'challenge'},true))
+  assert.equal(d.view(0).phase,'call')
+  assert.equal(d.view(0).speech.via,'api')
+})
+test('ordinary computer, invalid reply and API timeout all finish one move',()=>{
+  for(const [requested,answer,expected] of [[false,null,'local'],[true,null,'fallback'],[true,{action:'play',cards:[9]},'fallback'],[true,{action:'play',cards:[1,1]},'fallback']]){
+    const d=afterHuman()
+    assert(d.resolve(d.plan(),answer,requested))
+    assert.equal(d.view(0).speech.via,expected)
+    assert(['flight','call'].includes(d.view(0).phase))
+    assert(d.view(0).players.every(p=>!p.ai))
+  }
+})
+test('empty hand forces verification without consulting a provider',()=>{
+  const d=afterHuman()
+  const s=d.snapshot()
+  s.state.players[1].hand=[]
+  const restored=makeDealer(seats.map((p,i)=>({...p,human:i<2})),s)
+  assert.equal(restored.plan(),null)
+  assert(restored.tick())
+  assert.equal(restored.view(0).result.forced,true)
+})

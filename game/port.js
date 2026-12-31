@@ -7,7 +7,29 @@
   let profiles=[null,blank(),blank(),blank()], draft, focused=1, generation=0, pause=()=>{};
   const native=window.webkit?.messageHandlers?.harbour;
   const local=location.protocol==='http:'&&location.hostname==='127.0.0.1';
-  const available=!!native||local;
+  const direct=document.body.dataset.roomGateway==='true'&&window.parent!==window;
+  const available=!!native||local||direct;
+  let editing=0, prior=1, finishEdit=null;
+  let roomConfig=[null,blank(),blank(),blank()];
+  const foot=$('#settings footer span'),footText=foot.textContent;
+  const originalCopy=$('#copy').innerHTML,originalReset=$('#resetAll').innerHTML,originalApply=$('#apply').innerHTML;
+  function mode(){
+    ui.classList.toggle('room-editor',!!editing);ui.dataset.seat=String(editing);
+    $('#heading').textContent=editing?'好友房 · '+names[editing]:'牌手设置';
+    $('#resetAll').innerHTML=editing?'改回普通人机':originalReset;
+    $('#apply').innerHTML=editing?'应用到此席':originalApply;
+    $('#copy').hidden=!!editing&&(direct||!profiles[editing]?.model);
+    if(editing)$('#copy').textContent='沿用该席单人配置';
+    else $('#copy').innerHTML=originalCopy;
+    $('#roster').hidden=!!editing;
+    $('#secret').placeholder=direct?'仅用短期令牌':'仅本次运行有效';
+    $('label[for=secret] small').textContent=direct?'按网关要求填写':'本机可留空';
+    $('#on').setAttribute('aria-label',editing?'启用 AI 模型':'启用 AI');
+    $('#base').placeholder=direct?'https://你的模型网关/v1':'https://你的服务地址/v1';
+    foot.textContent=!editing?footText:direct?
+      '仅用可信的 HTTPS 网关和限额短期令牌，网关需允许浏览器跨域。请求可能收费。刷新后恢复普通人机。':
+      '只向模型发送此席可见的牌局，不提供好友昵称。请求可能收费。解散房间或刷新后清除配置。'
+  }
   window.NovaPlatform={bind(cb){pause=cb},painted(){}};
   const note=(v,ok=false)=>{
     const msg=$('#msg');
@@ -36,7 +58,9 @@
   function check(c){
     if(!c.base||!c.model)throw Error('请填写接口地址和模型名称。');
     if(/[\r\n]/.test(c.secret))throw Error('密钥含有无效字符。');
-    return FogWire.endpoint(c.base,c.protocol)
+    const url=FogWire.endpoint(c.base,c.protocol);
+    if(direct&&!url.startsWith('https://'))throw Error('在线好友房请使用支持跨域的 HTTPS 网关。');
+    return url
   }
   function tabs(){
     for(let seat=1;seat<=3;seat++){
@@ -72,36 +96,65 @@
     $('#probe').disabled=!available
   }
   function read(){
+    const last=draft[focused].base,next=$('#base').value.trim();
+    if(last&&last!==next&&draft[focused].secret){
+      // Never carry a saved credential to a different provider by accident.
+      let same=false;
+      try{same=new URL(last).origin===new URL(next).origin}catch{}
+      if(!same)$('#secret').value='';
+    }
     for(const k of ['base','model','secret'])draft[focused][k]=field(k).value.trim();
-    draft[focused].on=$('#on').checked;tabs();generation++;note('');$('#probe').disabled=!available
+    draft[focused].on=$('#on').checked;tabs();generation++;note('');$('#probe').disabled=!available;
+    if(editing&&!draft[focused].on&&draft[focused].model){
+      $('#msg').textContent='普通人机不调用模型。启用开关或测试成功后再应用。'
+    }
   }
   ui.querySelectorAll('input').forEach(q=>q.oninput=read);
-  function open(){
+  function open(id=0,done=null){
     if(ui.open)return;
-    pause(true);draft=profiles.map(c=>c&&{...c});show(focused);
+    editing=id;prior=focused;finishEdit=done;mode();
+    pause(true);draft=(editing?roomConfig:profiles).map(c=>c&&{...c});show(editing||focused);
     $('.offline').hidden=available;$('#copy').disabled=!available;
     ui.showModal();ui.scrollTop=0
   }
-  function close(){
+  function close(applied=false){
+    const callback=finishEdit;
+    if(editing)focused=prior;
+    editing=0;finishEdit=null;
     generation++;mask();ui.close();draft=null;
     for(const k of ['base','model','secret'])field(k).value='';
-    pause(false)
+    pause(false);
+    if(callback)callback(applied)
   }
-  $('#x').onclick=close;
+  $('#x').onclick=()=>close();
   ui.oncancel=e=>{e.preventDefault();close()};
   for(const type of ['keydown','keyup'])ui.addEventListener(type,e=>e.stopPropagation());
   $('#copy').onclick=()=>{
+    if(editing){
+      draft[editing]={...profiles[editing],on:true};show(editing);
+      return note('已带入单人配置，应用后生效。',true)
+    }
     read();
     try{check(draft[focused])}catch(e){return note(e.message)}
     for(let j=1;j<=3;j++)draft[j]={...draft[focused],on:true};
     show(focused);note('三席将使用同一接口和模型，应用后生效。',true)
   };
   $('#resetAll').onclick=()=>{
+    if(editing){roomConfig[editing]=blank();close(true);return}
     profiles=[null,blank(),blank(),blank()];draft=profiles.map(c=>c&&{...c});
     stop();show(1);note('已清除三席的配置。',true)
   };
   $('#apply').onclick=()=>{
     read();
+    if(editing){
+      const seat=draft[editing];
+      if(seat.on){
+        if(!available)return note('请从 Mac 应用、本机服务或在线好友房配置。')
+        try{check(seat)}catch(e){return note(e.message)}
+      }
+      roomConfig[editing]=seat.on?{...seat}:blank();
+      close(true);return
+    }
     for(let j=1;j<4;j++)if(draft[j].on){
       if(!available)return note('当前离线页面只支持本地策略。');
       try{check(draft[j])}catch(e){show(j);return note(e.message)}
@@ -122,7 +175,22 @@
     try{
       const request=async()=>{
         let res;
-        if(native)res=await native.postMessage(call);
+        if(direct){
+          const headers={'Content-Type':'application/json','Accept':'application/json'};
+          if(call.protocol==='anthropic'){
+            headers['anthropic-version']='2023-06-01';
+            if(call.key)headers['x-api-key']=call.key
+          }else if(call.key)headers.Authorization='Bearer '+call.key;
+          let response;
+          try{
+            response=await fetch(call.url,{method:'POST',headers,body:JSON.stringify(call.body),
+              cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal})
+          }catch{throw Error('连接失败。请检查网关的跨域设置，或使用 Mac / 本机版。')}
+          const raw=response.ok?await response.text():'';
+          if(raw.length>262144)throw Error('接口返回内容过长。');
+          res={raw,status:response.status}
+        }
+        else if(native)res=await native.postMessage(call);
         else{
           if(!local)throw Error('请通过本机启动器打开游戏。');
           const r=await fetch('/turn',{method:'POST',headers:{'Content-Type':'application/json','X-Fog-Game':'v1'},
@@ -156,6 +224,28 @@
     }catch(e){if(token===generation)note(e.message)}
     finally{if(token===generation)$('#probe').disabled=false}
   };
+  // Per-room settings never alias solo profiles. No method returns a key,
+  // URL or model name to either the room transport or the game renderer.
+  const roomBots={
+    enabled(id){return !!roomConfig[id]?.on},
+    edit(id,done){if([1,2,3].includes(id))open(id,done)},
+    decide(view){
+      const cfg=roomConfig[view.seat];
+      if(!cfg?.on)return Promise.reject(Error('普通人机'));
+      return transmit(cfg,view)
+    },
+    stop,cancelEdit(){if(editing)close()},
+    clear(id){
+      roomConfig[id]=blank();
+      if(editing===id)close()
+    },
+    destroy(){
+      if(editing)close();
+      stop();roomConfig=[null,blank(),blank(),blank()]
+    }
+  };
+  window.fogNPCs=roomBots;
+  if(direct)return;
   // Original foley, synthesised on gesture. No external media or microphone.
   let ctx,muted=false;
   function unlock(){

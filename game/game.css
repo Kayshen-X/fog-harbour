@@ -231,6 +231,27 @@ body{background:#090c11;font-family:system-ui,"PingFang SC",sans-serif}
   #settings .actions{margin-top:13px}
   #settings footer{margin:10px 0 7px}
 }
+
+#settings [hidden]{display:none!important}
+#settings.room-editor[open]{display:block;width:min(730px,95vw);background:#102329}
+#settings.room-editor .porthole{display:none}
+#settings.room-editor .heading:after{content:none}
+#settings.room-editor header{padding-bottom:16px}
+#settings.room-editor .name:before{content:"";width:44px;height:44px;background:url(portraits.png) 1.3% 45.4% / 306% 204% no-repeat;border-radius:50%}
+#settings.room-editor[data-seat="2"] .name:before{background-position-x:50%}
+#settings.room-editor[data-seat="3"] .name:before{background-position-x:98.8%}
+#settings.room-editor .rose{display:none}
+#settings.room-editor .heading .name{display:flex;flex-wrap:wrap}
+#settings.room-editor .toggle:before{content:"普通人机";color:#99e9c9;font-size:13px;padding-right:10px;border-right:1px solid #bea67560}
+#settings.room-editor .toggle:has(input:checked):before{content:"AI 模型";color:#ffda91}
+#settings.room-editor .toggle span{display:none}
+#settings.room-editor #resetAll{color:#f0be80}
+#settings.room-editor #apply{width:183px}
+@media(max-width:550px){
+ #settings.room-editor #persona{display:none}
+ #settings.room-editor .toggle:before{padding:0;border:0}
+ #settings.room-editor #apply{width:142px}
+}
 .harbour-dialog{
  --gold:#ffda91;--paper:#fff2cd;--song:"Songti SC",STSong,"Noto Serif CJK SC",serif;
  color-scheme:dark;color:var(--paper);font:15px/1.5 system-ui,"PingFang SC",sans-serif;
@@ -273,8 +294,8 @@ body{background:#090c11;font-family:system-ui,"PingFang SC",sans-serif}
 .room-row button{border-radius:6px;border:1px solid #c48d57a1;padding:7px 13px;font-size:14px;color:var(--gold)}
 .room-row button:first-child{background:#1b514d;color:#c7ffea;border-color:#66af97a1}
 #friends-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#friends-list div{display:flex;align-items:center;gap:8px;background:#07171bb3;border:1px solid #d0b58645;border-radius:7px;padding:10px;font-size:14px}
-#friends-list div:before{content:'';flex:none;background:#6d766f;width:7px;height:7px;border-radius:50%}
+#friends-list .place{display:flex;align-items:center;gap:8px;background:#07171bb3;border:1px solid #d0b58645;border-radius:7px;padding:10px;font-size:14px}
+#friends-list .place:before{content:'';flex:none;background:#6d766f;width:7px;height:7px;border-radius:50%}
 #friends-list .online:before{background:#70e6bd;box-shadow:0 0 8px #52dcb690}
 #friends-list .offline-seat:before{background:#e49b55}
 #friends-list small{margin-left:auto;font-size:12px;color:#b2c4b9}
@@ -294,7 +315,7 @@ body{background:#090c11;font-family:system-ui,"PingFang SC",sans-serif}
  #code-print{font-size:14px}
  .room-row{gap:5px}
  .room-row button{padding:6px 8px;font-size:13px}
- #friends-list div{padding:8px 6px;font-size:13px;gap:4px}
+ #friends-list .place{padding:8px 6px;font-size:13px;gap:4px}
  #score-sheet[open]{grid-template-columns:1fr;width:min(420px,94vw)}
  #score-card{width:min(100%,33dvh);margin:auto}
  #score-caption{font-size:14px;margin:8px 0}
@@ -309,3 +330,19 @@ body{background:#090c11;font-family:system-ui,"PingFang SC",sans-serif}
  .room-panel .room-note{margin-top:6px;font-size:12px}
  #score-card{max-width:58dvh;margin:auto}
 }
+
+#friends-list .place{position:relative;display:grid;grid-template-columns:36px 1fr;grid-template-rows:21px 18px;gap:1px 8px;text-align:left;padding:9px 9px 9px 10px}
+#friends-list .place strong{font:800 16px var(--song);letter-spacing:.4px;color:#fff2ce;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#friends-list .place small{margin-left:0;color:#aebeb5;font:500 12px system-ui}
+#friends-list .place:before{grid-column:1;grid-row:1/3;justify-self:center;width:10px;height:10px}
+#friends-list .place:has(.portrait):before{display:none}
+#friends-list .portrait{grid-row:1/3;display:block;width:36px;height:36px;border-radius:50%;background:url(portraits.png) 1.3% 45.4% / 306% 204% no-repeat}
+#friends-list .portrait2{background-position-x:50%}
+#friends-list .portrait3{background-position-x:98.8%}
+#friends-list button.place{grid-template-columns:36px 1fr auto;padding-right:11px;cursor:pointer;border-color:#a27d4e9c}
+#friends-list button.place:hover{border-color:#ffd489;background:#133639}
+#friends-list button span{grid-row:1/3;grid-column:3;font:600 12px system-ui;color:#f8cf8c;border:1px solid #bd975665;padding:4px 6px;border-radius:6px}
+#friends-list .ai-seat{background:linear-gradient(115deg,#134342,#0b2126);border-color:#62b19a}
+#friends-list .ai-seat small{color:#92e4ca}
+#friends #ai-notice{color:#9ce3c8;margin-bottom:0}
+@media(max-width:450px){#friends .room-panel{padding:16px}#friends-list .place,#friends-list button.place{grid-template-columns:27px 1fr;gap:1px 5px;padding:6px}#friends-list .portrait{width:27px;height:27px}#friends-list button.place{grid-template-columns:27px 1fr auto}#friends-list .place strong{font-size:14px}#friends-list button span{padding:3px;font-size:11px}#friends-list .place small{font-size:11px}}

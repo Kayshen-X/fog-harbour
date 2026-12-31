@@ -1,0 +1,5 @@
+html,body{background:transparent}
+body{display:grid;place-items:center}
+body:before{content:"正在准备牌手设置…";font:15px system-ui;color:#eed8ae}
+body:has(dialog[open]):before{display:none}
+#settings.room-editor::backdrop{background:transparent}

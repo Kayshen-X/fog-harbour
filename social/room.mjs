@@ -31,6 +31,8 @@ export class Room {
     this.notify=notify
     this.code=opts.code||randomId()
     this.owner=!!opts.owner
+    this.bots=this.owner?opts.bots:null
+    this.thinking=null
     this.nick=clean(opts.nick)||(this.owner?'港主':'水手')
     this.token=opts.token||randomId(32)
     this.people=opts.people||[{human:true,name:this.nick},bot(1),bot(2),bot(3)]
@@ -75,8 +77,8 @@ export class Room {
       if(peer!==this.peer)return
       if(this.owner){
         this.connected()
-        this.publish()
         if(this.model&&!this.deadline)this.schedule()
+        this.publish()
       }else{
         const channel=this.channel=peer.connect('fog2-'+this.code.toLowerCase(),{serialization:'json',reliable:true})
         channel.on('open',()=>send(channel,{type:'join',name:this.nick,token:this.token}))
@@ -156,11 +158,14 @@ export class Room {
         id=this.people.findIndex((s,j)=>j>0&&s.token===packet.token)
         if(id<0){
           if(this.model)return decline('本局已经开始，请等房主重开房间。')
-          id=this.people.findIndex((s,j)=>j>0&&!s.human)
+          // Seat new friends in regular slots before displacing a configured NPC.
+          id=this.people.findIndex((s,j)=>j>0&&!s.human&&!this.usesAI(j))
+          if(id<0)id=this.people.findIndex((s,j)=>j>0&&!s.human)
           if(id<0)return decline('房间已经坐满了。')
           let name=clean(packet.name)||'水手'
           if(['你','港主','铜耳','白枭','老角',...this.people.map(p=>p.name)].includes(name))name='船员'+id
           this.people[id]={human:true,name,token:packet.token}
+          this.bots?.clear(id)
         }
         const prev=this.connections.get(id)
         this.connections.set(id,c)
@@ -193,21 +198,45 @@ export class Room {
     this.connected()
     this.notify(this)
   }
+  usesAI(id){
+    return !!(this.owner&&id>0&&!this.people[id]?.human&&this.bots?.enabled(id))
+  }
+  configure(id){
+    if(!this.owner||this.closed||!this.ready||!this.people[id]||this.people[id].human||!this.bots)return
+    this.bots.edit(id,applied=>{
+      if(!applied||this.closed||this.people[id].human)return
+      // A changed seat must not execute a reply from its former provider.
+      if(this.thinking?.seat===id){
+        const task=this.thinking
+        this.thinking=null
+        this.bots.stop()
+        if(this.model?.resolve(task.job,null,false))this.schedule()
+      }
+      this.publish()
+    })
+  }
+  privateState(id){
+    if(!this.model)return null
+    const v=this.model.view(id,i=>this.usesAI(i))
+    v.thinking=!!this.thinking
+    return v
+  }
   roster(){
-    return this.people.map(({name,human},i)=>({name,human,online:i===0?this.ready:this.connections.has(i)}))
+    return this.people.map(({name,human},i)=>({name,human,ai:this.usesAI(i),online:i===0?this.ready:this.connections.has(i)}))
   }
   transmit(i){
     send(this.connections.get(i),{type:'sync',game:this.roundId,seat:i,people:this.roster(),
-      view:this.model?.view(i)||null,remaining:Math.max(0,(this.deadline||0)-Date.now())})
+      view:this.privateState(i),remaining:Math.max(0,(this.deadline||0)-Date.now())})
   }
   publish(){
     this.save()
-    this.view=this.model?.view(0)||null
+    this.view=this.privateState(0)
     for(const i of this.connections.keys())this.transmit(i)
     this.notify(this)
   }
   start(){
     if(!this.owner||!this.ready||this.model||!this.connections.size)return
+    this.bots?.cancelEdit()
     this.roundId=randomId(10)
     this.model=makeDealer(this.people)
     this.schedule();this.publish()
@@ -223,10 +252,37 @@ export class Room {
     const delay=this.model.delay()
     this.deadline=delay?Date.now()+delay:0
     if(!delay)return
+    const job=this.model.plan()
+    if(job&&!job.peek&&this.usesAI(job.seat)){
+      this.ask(job)
+      return
+    }
     this.job=setTimeout(()=>{
       if(this.closed||!this.model)return
-      if(this.model.tick()){this.schedule();this.publish()}
+      if(job?this.model.resolve(job):this.model.tick()){this.schedule();this.publish()}
     },delay)
+  }
+  async ask(job){
+    const model=this.model
+    const task=this.thinking={seat:job.seat,job}
+    const started=Date.now()
+    this.deadline=started+12000
+    let timer,answer
+    // A hung network, malformed JSON or an invalid choice costs at most one
+    // thinking window. Never retry a billable request on another seat.
+    try{
+      answer=await Promise.race([
+        this.bots.decide(job.view),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),12000)})
+      ])
+    }catch{answer=null}
+    finally{clearTimeout(timer)}
+    const rest=1150-(Date.now()-started)
+    if(rest>0)await new Promise(r=>setTimeout(r,rest))
+    if(this.closed||this.model!==model||this.thinking!==task)return
+    this.thinking=null
+    if(!answer)this.bots.stop()
+    if(model.resolve(job,answer,true)){this.schedule();this.publish()}
   }
   move(i,cmd,rev){
     if(!this.owner||!this.model||!this.model.action(i,cmd,rev))return false
@@ -244,7 +300,7 @@ export class Room {
     }
   }
   close(){
-    this.closed=true;clearInterval(this.clock)
+    this.closed=true;this.thinking=null;this.bots?.destroy();clearInterval(this.clock)
     for(const h of [this.ack,this.job,this.retryTimer,this.joinTimer])clearTimeout(h)
     if(this.owner){
       for(const c of this.connections.values())send(c,{type:'reject',message:'房主已解散牌桌。'})

@@ -33,3 +33,4 @@ qa/*
 发行包/
 !qa/friends-table.png
 !qa/score-preview.png
+!qa/room-ai.png

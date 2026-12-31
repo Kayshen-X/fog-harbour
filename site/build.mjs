@@ -1,5 +1,5 @@
-// Only the files below go to GitHub Pages. No server, test fixtures, API
-// forms or native bridge are part of the public runtime.
+// Only the files below go to Pages. The optional host editor is served
+// separately and is sandboxed away from analytics and peer messages.
 import { geometry,encodeArt } from './pack.mjs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -24,7 +24,7 @@ const webp=name=>name.replace(/\.png$/,'.webp')
 const swapArt=s=>assets.reduce((source,name)=>source.replaceAll(name,webp(name)),s)
 const files=[background,'social.js','SOCIAL-LICENSES.txt','runtime.js']
 mkdirSync(out,{recursive:true})
-const allowed=new Set([...files,...assets.map(webp),fleet.file,'game.js','index.html','game.css','pages.js','analytics.js','Firebase-LICENSE.txt','LICENSE','OP-Nova-LICENSE.txt','.nojekyll'])
+const allowed=new Set(['npc.html','npc-frame.css','npc-frame.js','npc-host.js','npc-port.js','protocol.js',...files,...assets.map(webp),fleet.file,'game.js','index.html','game.css','pages.js','analytics.js','Firebase-LICENSE.txt','LICENSE','OP-Nova-LICENSE.txt','.nojekyll'])
 // Retire only generated files with known names; never publish stray files.
 for(const f of readdirSync(out)) if(!allowed.has(f)){
   if(assets.includes(f)||/^fleet-[0-9a-f]{14}\.bin$/.test(f)) unlinkSync(join(out,f))
@@ -36,9 +36,27 @@ put(fleet.file,fleet.bytes)
 put('game.js',swapArt(fleet.source))
 for(const f of ['LICENSE','OP-Nova-LICENSE.txt'])cpSync(join(root,f),join(out,f))
 cpSync(join(root,'site/Firebase-LICENSE.txt'),join(out,'Firebase-LICENSE.txt'))
+// No network permissions are added to the main game for model APIs.
+// The sandbox performs requests itself. Only the operator's HTTPS gateway
+// can receive an authorization header, and redirects are rejected.
+const npcPolicy="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; img-src 'self'; style-src 'self'; connect-src https:"
+const markup=load('bridge/panel.html').split('<div class="rotate">')[0]
+put('npc.html',swapArt(`<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${npcPolicy}">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./game.css?v=13">
+<link rel="stylesheet" href="./npc-frame.css"><title>配置空位</title></head>
+<body data-room-gateway="true">${markup}
+<script src="protocol.js"></script><script src="npc-port.js"></script><script src="npc-frame.js"></script>
+</body></html>`))
+put('protocol.js',load('bridge/protocol.js'))
+put('npc-port.js',load('bridge/port.js'))
+for(const name of ['npc-frame.css','npc-frame.js','npc-host.js'])put(name,load('site/'+name))
 const base='https://kayshen-x.github.io/fog-harbour/'
 const policy=[
-  "default-src 'none'", "base-uri 'none'", "form-action 'none'", "style-src 'self'",
+  "default-src 'none'", "frame-src 'self'", "base-uri 'none'", "form-action 'none'", "style-src 'self'",
   "script-src 'self' https://www.googletagmanager.com",
   "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
   "connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
@@ -59,17 +77,18 @@ const html=`<!doctype html>
   <link rel="preload" as="image" href="plates.webp">
   <link rel="icon" type="image/webp" href="./badge.png">
   <title>雾港夜局 · Fog Harbour</title>
-  <link rel="stylesheet" href="./game.css?v=12">
+  <link rel="stylesheet" href="./game.css?v=13">
 </head>
 <body>
   <main>
     <canvas id="play" aria-label="雾港夜局。按数字 1 到 5 选牌，空格出牌，Q 质疑，E 窥潮，H 查看规则。"></canvas>
     <p id="status" role="status">正在点亮雾港的船灯…</p>
   </main>
-  ${load('social/panel.html')}
+  <script src="npc-host.js"></script>
+  ${load('social/panel.html').replace('src="social.js"','src="social.js?v=13"')}
   ${load('site/panel.html')}
   <script src="runtime.js"></script>
-  <script src="game.js?v=${fleet.file}"></script>
+  <script src="game.js?v=13-${fleet.file}"></script>
 </body></html>`
 put('index.html',swapArt(html))
 put('.nojekyll','')

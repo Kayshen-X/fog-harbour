@@ -46,16 +46,33 @@ function updateLobby(){
   $('room-state').textContent=!room.ready?'等待连接':ended?'本局已结束':inGame?'对局进行中':'扫码入座 · 仅分享给好友'
   for(const k of ['copy-link','send-link'])$(k).disabled=!room.ready||inGame&&!ended
   $('friends-list').replaceChildren(...people.map((p,i)=>{
-    const item=document.createElement('div'),small=document.createElement('small')
-    item.className=p.online?'online':p.human?'offline-seat':''
-    item.textContent=p.human?p.name+(i===room.seat?' · 你':''):p.name
-    small.textContent=p.human?(!p.online?'离线':i===0?'房主':'好友'):'电脑'
-    item.append(small)
+    const canEdit=room.owner&&room.ready&&!p.human
+    const item=document.createElement(canEdit?'button':'div')
+    const title=document.createElement('strong'),detail=document.createElement('small')
+    item.className='place '+(p.online?'online':p.human?'offline-seat':p.ai?'ai-seat':'bot-seat')
+    title.textContent=p.human?p.name+(i===room.seat?' · 你':''):p.name
+    detail.textContent=p.human?(!p.online?'离线':i===0?'房主':'好友'):p.ai?'AI 模型':'普通人机'
+    if(!p.human){
+      const portrait=document.createElement('i')
+      portrait.className='portrait portrait'+i
+      item.append(portrait)
+    }
+    item.append(title,detail)
+    if(canEdit){
+      const gear=document.createElement('span')
+      gear.textContent='配置'
+      item.setAttribute('aria-label','配置'+p.name+' · '+detail.textContent)
+      item.dataset.seat=i
+      item.append(gear)
+      item.onclick=()=>room?.configure(i)
+    }
     return item
   }))
   $('room-tip').textContent=!room.ready?'保持当前页面打开，连接成功后再邀请好友。':
     inGame?ended?'房主可重开牌桌，再次邀请朋友。':'每手限时 45 秒，超时由电脑代打。房主请保持在线，刷新本标签页可重连。':
-    room.owner?'两人即可开始，空位由电脑补齐。请保持房主页面在线。':'已经入座，等房主开局。请保持此页面在线。'
+    room.owner?'两人即可开始。空位默认是普通人机，可点「配置」逐席接入 AI。':'已经入座，等房主开局。请保持此页面在线。'
+  $('ai-notice').hidden=!people.some(p=>!p.human&&p.ai)
+  if(room.owner&&active===4&&!inGame)$('room-tip').textContent='四位牌手已到齐，随时可以开局。'
   $('room-start').hidden=!room.owner||!room.ready||(inGame&&!ended)
   $('room-start').textContent=ended?'重开牌桌':active<2?'等待好友入座':'开始对局'
   $('room-start').disabled=!ended&&active<2
@@ -82,7 +99,18 @@ function enter(opts){
   if(room)return
   clearTimeout(noticeId)
   try{
-    room=new Room(opts,sync)
+    // On a reload the room can be recovered before the local AI scripts
+    // have finished loading. Resolve their entry points only on use.
+    const bots=opts.owner?{
+      enabled:i=>window.fogNPCs?.enabled(i)===true,
+      edit:(i,done)=>window.fogNPCs?.edit(i,done),
+      decide:view=>window.fogNPCs.decide(view),
+      clear:i=>window.fogNPCs?.clear(i),
+      cancelEdit:()=>window.fogNPCs?.cancelEdit(),
+      stop:()=>window.fogNPCs?.stop(),
+      destroy:()=>window.fogNPCs?.destroy()
+    }:null
+    room=new Room({...opts,bots},sync)
     latest=null
     open()
   }catch{status('浏览器无法建立联机，请检查网络并重试。')}

@@ -169,7 +169,9 @@ function top(g,i){
   brass(g,(left+1263)/2,41,1263-left,49,3);
   if(hostPort){
     if(mast(g,i,921,44,'','m',0))hostPort.toggle();
-    if(mast(g,i,1001,112,hostPort.onlineDemo?'牌桌设置':hostPort.count()?'AI · '+hostPort.count()+' 席':'AI 接入','j',1))hostPort.settings();
+    if(mast(g,i,1001,112,hostPort.onlineDemo?'牌桌设置':s.online?'房间设置':hostPort.count()?'AI · '+hostPort.count()+' 席':'AI 接入','j',1)){
+      if(s.online&&!hostPort.onlineDemo)friends.open();else hostPort.settings()
+    }
     for(let x of [946,1055])g.line(x,33,x,49,'#dfae6180',1)
   }
   const dx=hostPort?0:6;
@@ -182,11 +184,12 @@ function seatsHUD(g){
   for(let p of s.players.slice(1)){
     const id=p.i,cur=s.turn===id&&s.phase==='turn',q=g.project(...fromSeat(id,0,-.006,.683));
     const x=q.x+(id===1?23:id===3?-23:0),y=q.y+(id===2?14:20);
-    const wide=Array.from(p.name).length>2, w=156+s.hp*17+(wide?34:0);
+    const wide=Array.from(p.name).length>2, extra=wide?34:p.ai?21:0,w=156+s.hp*17+extra;
     if(!p.hp){brass(g,x,y,142,34,4);txt(g,p.name+'  ·  离桌',x,y,15,muted);continue}
     brass(g,x,y,w,39,cur?2:3,cur);
-    txt(g,p.name,x-w/2+48,y,17,cur?'#ffe3a3':cream,'center',830);
-    lamps(g,x+3,y,p.hp,s.hp,.94);
+    txt(g,p.name,x-w/2+(wide?64:48),y,wide?15:17,cur?'#ffe3a3':cream,'center',830);
+    if(p.ai)txt(g,'AI',x-w/2+79,y,12,aqua,'center',770);
+    lamps(g,x+3+extra/2,y,p.hp,s.hp,.94);
     const qx=x+w*.5-54;
     g.line(qx-11,y-7,qx-11,y+7,'#c2a97789',1);
     g.strokeRect(qx,y-5,9,12,'#d2b47a',1.2,1.3);
@@ -243,6 +246,9 @@ function syncView(dt){
     if(same&&v.scanned!==null&&prev.scanned===null){sound('peek');metric('peek_used',v.round)}
     if(same&&v.phase==='flip'&&!v.result.forced&&v.result.caller===0)metric('challenge_made',v.round,v.result.lie)
   }
+  // A host can reconfigure an idle seat without changing the turn counter.
+  state.players.forEach((p,i)=>{p.ai=v.players[i].ai});
+  state.thinking=v.thinking;
   timer+=dt;noticeTime-=dt;state.age+=dt;state.turnTime+=dt;
   if(state.flight)state.flight.age+=dt;
   if(state.speech)state.speech.age+=dt;
@@ -296,6 +302,7 @@ function banner(g){
   else if(s.phase==='flight')str=names[s.last.by]+' 扣下了 '+s.last.cards.length+' 张牌';
   else if(forced()){str=names[s.last.by]+' 手牌出尽　·　自动验牌';accent=gold}
   else if(s.online&&!s.players[0].hp){str='观战中　·　'+names[s.turn]+'行动'}
+  else if(s.online&&s.thinking){str=names[s.turn]+' · AI 思考中　'+friends.remaining()+' 秒';accent=aqua}
   else if(s.online&&s.turn&&s.players[s.turn].human){str=names[s.turn]+' 正在考虑　'+friends.remaining()+' 秒'}
   else if(s.turn){
     if(s.scanned!==null&&s.turnTime<1.14)str=names[s.turn]+' 正在窥潮';

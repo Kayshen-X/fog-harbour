@@ -97,6 +97,16 @@ final class Table: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRe
           }
           by('copy').click();by('apply').click();
           if(window.harbourHost.count()!==3)return 'seats mismatch';
+          const npc=window.fogNPCs;
+          if(!npc||npc.enabled(1)||npc.enabled(2)||npc.enabled(3))return 'room did not start offline';
+          npc.edit(2,()=>{});
+          by('copy').click();
+          by('apply').click();
+          if(!npc.enabled(2)||npc.enabled(3)||npc.enabled(1))return 'wrong room seat';
+          npc.edit(2,()=>{});
+          by('resetAll').click();
+          if(npc.enabled(2)||window.harbourHost.count()!==3)return 'room leaked into solo';
+          npc.destroy();
         } else {by('x').click()}
         if(!window.fogFriends)return 'rooms shell not loaded';
         window.fogFriends.showScore({won:true,online:false,round:5,hits:2,checks:2,bluffs:3,escaped:2});
