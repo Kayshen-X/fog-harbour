@@ -1,0 +1,94 @@
+<dialog id="settings" aria-labelledby="heading">
+  <div class="porthole" aria-hidden="true">
+    <div class="wordmark"><strong>雾 港 夜 局</strong><span>FOG HARBOUR</span></div>
+  </div>
+  <div class="sheet">
+    <header>
+      <img class="crest" width="54" height="54" alt="" src="badge.png">
+      <div><small>私 人 牌 桌　 /　牌 手 管 理</small><h1 id="heading">牌手设置</h1></div>
+      <button id="x" aria-label="取消设置" title="取消设置 (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+      </button>
+    </header>
+    <div class="offline" hidden>离线试玩中。要接入模型，请打开「雾港夜局.app」或运行「启动 AI 牌局.command」。</div>
+    <nav id="roster" aria-label="选择牌手"></nav>
+    <section class="ledger" aria-labelledby="guest">
+      <div class="row heading">
+        <div class="name">
+          <svg viewBox="0 0 32 32" aria-hidden="true" class="rose">
+            <circle cx="16" cy="16" r="10.6"/><circle cx="16" cy="16" r="9" opacity=".5"/>
+            <path fill="currentColor" stroke="none" d="M16 0l2.6 12.5L32 16l-13.4 2.6L16 32l-2.6-13.4L0 16l13.4-3.5z"/>
+            <path d="M9 9l14 14M9 23 23 9"/><circle cx="16" cy="16" r="2.2" fill="#0b2228"/>
+          </svg>
+          <h2 id="guest"></h2><span id="persona"></span>
+        </div>
+        <label class="toggle"><span>启用 AI</span>
+          <input type="checkbox" id="on" role="switch">
+        </label>
+      </div>
+      <div class="divider" aria-hidden="true"></div>
+      <fieldset>
+        <legend>接口协议</legend>
+        <div id="protocols" role="group" aria-label="接口协议">
+          <button data-api="chat">
+            <i class="seal" aria-hidden="true"></i><span>Chat Completions</span><code>/v1/chat/completions</code>
+          </button>
+          <button data-api="responses">
+            <i class="seal" aria-hidden="true"></i><span>Responses</span><code>/v1/responses</code>
+          </button>
+          <button data-api="anthropic">
+            <i class="seal" aria-hidden="true"></i><span>Anthropic Messages</span><code>/v1/messages</code>
+          </button>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="base">接口地址</label>
+        <div class="well">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9.2"/><path d="M3 12h18M5 6.4q7 3.2 14 0M5 17.6q7-3.2 14 0"/></svg>
+          <input id="base" type="url" inputmode="url" placeholder="https://你的服务地址/v1" autocomplete="off" spellcheck="false" maxlength="800">
+        </div>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="model">模型名称</label>
+          <div class="well">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>
+            <input type="text" id="model" spellcheck="false" autocomplete="off" placeholder="模型 ID" maxlength="150">
+          </div>
+        </div>
+        <div class="field">
+          <label for="secret">API Key <small>本机可留空</small></label>
+          <div class="well">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.8" cy="8" r="5"/><path d="m11.4 11.6 9.5 9.5M18.4 18.6l2.8-2.8M15 15.2l2.3-2.3"/></svg>
+            <input type="password" spellcheck="false" autocomplete="new-password" id="secret" maxlength="2048" placeholder="仅本次运行有效">
+            <button id="reveal" aria-pressed="false" aria-label="显示密钥" title="显示密钥">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 12Q12-3.4 22.2 12 12 27.4 1.8 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="row actions">
+        <button id="probe">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 14 4-4 7 7-4 4a5 5 0 0 1-7-7Zm18-4-4 4-7-7 4-4a5 5 0 0 1 7 7ZM6 6 3 3m15 15 3 3m-11-8 2-2m1 5 2-2"/></svg>
+          <span>测试连接</span>
+        </button>
+        <button id="copy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M5 15H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.5h9.5A1.5 1.5 0 0 1 15 4v1"/></svg>
+          同步到另外两席
+        </button>
+        <div id="msg" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <footer>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2Q8 5 3.5 5v6Q4 18 12 22q8-4 8.5-11V5Q16 5 12 2Z"/><path d="m8 12 3 3 5-6"/></svg>
+      <span>只发送该席可见的牌局信息。测试使用模拟手牌，可能产生费用。退出游戏后清除密钥。</span>
+    </footer>
+    <div class="row bottom">
+      <button id="resetAll"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10A8 8 0 1 1 5.2 17.5M3.5 4v6.5H10"/></svg>清除全部配置</button>
+      <button id="apply">应用并回桌 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</dialog>
+<div class="rotate">请横屏游玩</div>
+<script src="protocol.js"></script>
+<script src="port.js"></script>

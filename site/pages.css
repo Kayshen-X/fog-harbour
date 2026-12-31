@@ -1,0 +1,11 @@
+#settings[open]{width:min(870px,94vw)}
+#settings .sheet{padding:26px}
+#settings #roster>div{display:grid;grid-template-columns:47px 1fr;gap:1px 10px;align-items:center;margin:6px 0}
+#settings .copy{margin:10px 0;color:#cbd6cd;font-size:14px;line-height:1.75}
+#settings .divider{margin:22px 0 16px}
+#settings .bottom{margin-top:19px}
+#settings a{color:#f6cc85;text-decoration:none;font-size:14px}
+#settings a:hover{text-decoration:underline}
+#settings #x{font-size:21px}
+#settings .toggle{justify-content:space-between;font:800 19px var(--song);color:#ffdc94}
+@media(max-width:640px){#settings #roster>div{grid-template-columns:auto;justify-items:center}#settings .sheet{padding:17px}}

@@ -1,0 +1,16 @@
+{
+  "name": "fog-harbour",
+  "version": "1.1.1",
+  "private": true,
+  "license": "MIT",
+  "description": "雾港夜局 · An OP Nova bluffing card game",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build:pages": "node site/build.mjs",
+    "test": "node tools/matches.cjs && node --test site/test.mjs",
+    "test:pages": "node tools/pages-test.cjs",
+    "test:api": "python3 tools/mock.py"
+  },
+  "dependencies": {"firebase": "13.4.0"},
+  "devDependencies": {"esbuild": "0.28.2", "playwright": "1.65.2", "sharp":"0.34.5"}
+}

@@ -1,0 +1,22 @@
+<dialog id="settings" aria-labelledby="guide-title">
+  <div class="porthole" aria-hidden="true"><div class="wordmark"><strong>雾 港 夜 局</strong><span>FOG HARBOUR</span></div></div>
+  <div class="sheet">
+    <header>
+      <img class="crest" src="badge.png" alt="">
+      <div><small>FOG HARBOUR　/　OP NOVA</small><h1 id="guide-title">牌桌设置</h1></div>
+      <button id="x" aria-label="关闭设置">×</button>
+    </header>
+    <div id="roster"><div><i class="portrait portrait1"></i><b>铜耳</b><span>大胆诈唬</span></div><div><i class="portrait portrait2"></i><b>白枭</b><span>谨慎试探</span></div><div><i class="portrait portrait3"></i><b>老角</b><span>善于质疑</span></div></div>
+    <section class="ledger">
+      <h2>让 AI 牌手上桌</h2>
+      <div class="copy">在线试玩由本地策略控制三位对手。要让模型出牌、质疑和发言，请下载开源工程，在本机启动 AI 版。每席可单独选用 Chat Completions、Responses 或 Anthropic Messages。</div>
+      <a id="guide" href="https://github.com/Kayshen-X/fog-harbour#ai" target="_blank" rel="noopener noreferrer">查看 AI 版运行说明 ↗</a>
+      <div class="divider"></div>
+      <label class="toggle"><span>允许对局统计</span><input type="checkbox" role="switch" id="on"></label>
+      <div class="copy" id="status-text">默认开启。Firebase Analytics 使用 Cookie 和设备标识统计访问、开局、窥潮、质疑、胜负和 AI 说明点击。不会发送牌面、台词或 API 配置。可随时关闭，选择保存在当前浏览器。</div>
+    </section>
+    <div class="row bottom"><a href="https://github.com/Kayshen-X/fog-harbour" target="_blank" rel="noopener noreferrer">项目源码 ↗</a><button id="apply">回到牌桌</button></div>
+  </div>
+</dialog>
+<div class="rotate">请横屏游玩</div>
+<script src="pages.js"></script>

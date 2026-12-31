@@ -1,0 +1,103 @@
+// Default run serves the built site at its actual project subpath in an
+// isolated browser. Firebase and Google tag requests are stubbed. --live
+// performs one real visit and verifies the collection request and response.
+const {chromium}=require('playwright')
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const live=process.argv.includes('--live')
+const url='https://kayshen-x.github.io/fog-harbour/'
+const home=path.resolve('site-out')
+const chrome=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined)
+;(async()=>{
+  const b=await chromium.launch({...(chrome?{executablePath:chrome}:{channel:'chrome'}),headless:true,
+    args:['--disable-background-networking','--enable-unsafe-swiftshader','--no-first-run']})
+  try{
+    const page=await b.newPage({viewport:{width:1280,height:720}})
+    const problems=[],counts=[],responses=[]
+    let moduleLoaded=0
+    page.on('pageerror',e=>problems.push(e.message))
+    page.on('console',m=>{if(m.type()==='error'&&m.text().includes('Content Security Policy'))problems.push('CSP error: '+m.text().slice(0,140))})
+    page.on('request',request=>{
+      const u=new URL(request.url())
+      if(u.pathname.endsWith('/analytics.js'))moduleLoaded++
+      assert(!u.pathname.endsWith('/turn'))
+      if(u.pathname.endsWith('/g/collect')){
+        const record=request.postData()||''
+        for(const line of record.split('\n')){
+          const params=new URLSearchParams(u.search.slice(1)+'&'+line)
+          if(params.get('tid')==='G-PJP8X1ETZV')counts.push(params.get('en'))
+        }
+      }
+    })
+    page.on('response',response=>{
+      const u=new URL(response.url())
+      if(u.pathname.endsWith('/g/collect')||u.hostname.includes('googleapis.com')||u.hostname.includes('googletagmanager.com')){
+        responses.push([u.hostname,response.status()])
+        if(live)console.log('status',u.hostname,response.status())
+      }
+    })
+    if(!live)await page.route('**/*',async r=>{
+      const address=r.request().url(),u=new URL(address)
+      if(address.startsWith(url)){
+        const file=u.pathname.slice('/fog-harbour/'.length)||'index.html'
+        if(!/^[a-zA-Z0-9.-]+$/.test(file))return r.abort()
+        return r.fulfill({path:path.join(home,file)})
+      }
+      if(u.host==='www.googletagmanager.com')return r.fulfill({contentType:'text/javascript',body:'/* no data leaves this test */'})
+      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'}
+      if(r.request().method()==='OPTIONS')return r.fulfill({headers,status:204})
+      if(u.host==='firebase.googleapis.com')return r.fulfill({headers,json:{appId:'1:22792411634:web:228063b01df6da01f0736b',measurementId:'G-PJP8X1ETZV'}})
+      if(u.host==='firebaseinstallations.googleapis.com')return r.fulfill({headers,json:{fid:'c111111111111111111111',authToken:{token:'fixture',expiresIn:'3600s'},refreshToken:'fixture'}})
+      return r.abort()
+    })
+    await page.addInitScript(()=>{
+      const draw=CanvasRenderingContext2D.prototype.fillText
+      window.words=new Set()
+      CanvasRenderingContext2D.prototype.fillText=function(text,...rest){
+        if(this.canvas.id==='play')window.words.add(text)
+        return draw.apply(this,[text,...rest])
+      }
+    })
+    const word=async s=>page.waitForFunction(t=>[...window.words].some(s=>s.includes(t)),s,{timeout:30000})
+    const begin=await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000})
+    assert.equal(begin.status(),200)
+    await word('你先出')
+    assert.equal(await page.locator('input[type=password]').count(),0)
+    assert.equal(await page.locator('#status').isVisible(),false)
+    const on=page.locator('#on')
+    const instrumented=await on.isEnabled()
+    if(live)assert.ok(instrumented,'expected Analytics in production')
+    if(instrumented)assert.ok(await on.isChecked())
+    if(live)await page.screenshot({path:'qa/pages.png'})
+    await page.keyboard.press('1');await word('报 1 张')
+    await page.keyboard.press('Space');await word('扣下了 1 张')
+    if(instrumented){
+      await page.waitForFunction(()=>window.dataLayer?.some(x=>x[0]==='event'&&x[1]==='game_start'),null,{timeout:20000})
+      const events=await page.evaluate(()=>window.dataLayer.filter(x=>x[0]==='event').map(x=>x[1]))
+      assert.equal(events.filter(k=>k==='page_view').length,1)
+      assert.equal(events.filter(k=>k==='game_start').length,1)
+      console.log('SDK events',events)
+      if(live){
+        for(let i=0;i<30&&(!counts.includes('game_start')||!responses.some(([h,s])=>h.includes('google-analytics.com')&&s===204));i++)await new Promise(r=>setTimeout(r,500))
+        console.log('collection events',counts)
+        assert.ok(counts.includes('game_start')&&counts.includes('page_view'))
+        assert.ok(responses.some(([h,s])=>h.includes('google-analytics.com')&&s===204))
+      }
+    }
+    // Reset to a playable turn so the settings action is always visible.
+    if(!live){
+      await page.reload({waitUntil:'domcontentloaded'});await word('你先出')
+      await page.mouse.click(998,41);await page.waitForSelector('dialog[open]')
+      if(instrumented)await on.uncheck()
+      await page.click('#apply')
+      const before=moduleLoaded
+      await page.setViewportSize({width:844,height:390})
+      await page.reload({waitUntil:'domcontentloaded'});await word('你先出')
+      assert.equal(moduleLoaded,before,'opt out must survive reload')
+      assert.equal(await on.isChecked(),false)
+      await page.mouse.click(844/2-390/720*212,390/720*612)
+      await word('报 1 张')
+    }
+    assert.deepEqual(problems,[])
+    console.log('Pages smoke OK',live?'live':'offline fixture')
+  } finally {await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
