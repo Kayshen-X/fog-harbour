@@ -1,19 +1,22 @@
 // Opt-in integration test. Uses two isolated browser profiles and the real
 // PeerJS signaling service, never the user's browser data or real invitees.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path')
+const output=path.join('qa',process.argv.includes('--live')?'live-rooms':'local-rooms')
+require('node:fs').mkdirSync(output,{recursive:true})
 async function decode(file){
  const {data,info}=await require('sharp')(file).ensureAlpha().raw().toBuffer({resolveWithObject:true})
  return require('jsqr')(new Uint8ClampedArray(data),info.width,info.height)?.data
 }
 const live=process.argv.includes('--live'),url='https://kayshen-x.github.io/fog-harbour/'
 const wait=(p,test,timeout=36000)=>p.waitForFunction(test,null,{timeout})
-async function shot(p,name){await p.screenshot({path:'qa/'+name+'.png'})}
+async function shot(p,name){await p.screenshot({path:path.join(output,name+'.png')})}
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined),headless:true,args:['--enable-unsafe-swiftshader','--no-first-run','--disable-background-networking']})
  const errors=[],clients=[]
  async function get(link){
   const p=await b.newPage({viewport:{width:1280,height:720},permissions:['clipboard-read','clipboard-write']})
   clients.push(p)
+  p.on('requestfailed',req=>{if(live)console.log('resource',new URL(req.url()).pathname.slice(-40),req.failure()?.errorText)})
   p.on('pageerror',e=>errors.push(e.message.slice(0,240)))
   p.on('console',m=>{if(m.type()==='error')console.log('browser:',m.text().replace(/[A-Z2-9]{16,}/ig,'...').slice(0,126))})
   if(!live)await p.route(url+'**',r=>{
@@ -31,8 +34,9 @@ async function shot(p,name){await p.screenshot({path:'qa/'+name+'.png'})}
       return draw.apply(this,[t,...args])
     }
   })
-  await p.goto(link,{waitUntil:'domcontentloaded',timeout:75000})
-  await wait(p,()=>window.fogFriends&&document.getElementById('status').hidden,65000)
+  await p.goto(link,{waitUntil:'commit',timeout:55000})
+  await wait(p,()=>window.fogFriends,45000)
+  if(!link.includes('#room='))await wait(p,()=>document.getElementById('status').hidden,110000)
   return p
  }
  try{
@@ -57,8 +61,9 @@ async function shot(p,name){await p.screenshot({path:'qa/'+name+'.png'})}
   await wait(guest,()=>fogFriends.table.ready&&fogFriends.table.seat===1)
   await wait(host,()=>!document.getElementById('room-start').disabled)
   console.log('linked host and guest')
+  await wait(guest,()=>document.getElementById('status').hidden,110000)
   await shot(host,'friends-lobby')
-  assert.equal(await decode('qa/friends-lobby.png'),link)
+  assert.equal(await decode(path.join(output,'friends-lobby.png')),link)
   await host.click('#room-start')
   await wait(guest,()=>fogFriends.current?.view.phase==='turn')
   const snapshots=async()=>Promise.all([host,guest].map(p=>p.evaluate(()=>fogFriends.current.view)))
@@ -83,7 +88,7 @@ async function shot(p,name){await p.screenshot({path:'qa/'+name+'.png'})}
   assert.equal(typeof c.scanned,'number')
   const oldHand=c.players[0].hand,peek=c.scanned
   await guest.reload({waitUntil:'domcontentloaded',timeout:60000})
-  await wait(guest,()=>window.fogFriends?.current?.view.turn===0&&!document.querySelector('#friends').open)
+  await wait(guest,()=>window.fogFriends?.current?.view.turn===0&&!document.querySelector('#friends').open&&window.words.some(t=>t.includes('轮到你')))
   assert.deepEqual((await snapshots())[1].players[0].hand,oldHand)
   console.log('private peek and guest rejoin OK')
   await guest.mouse.click(1137,647)
@@ -110,8 +115,8 @@ async function shot(p,name){await p.screenshot({path:'qa/'+name+'.png'})}
   await shot(guest,'score-preview')
   const dl=guest.waitForEvent('download')
   await guest.click('#save-score')
-  const download=await dl;await download.saveAs('qa/friends-report.png')
-  assert.equal(await decode('qa/friends-report.png'),url)
+  const download=await dl;await download.saveAs(path.join(output,'friends-report.png'))
+  assert.equal(await decode(path.join(output,'friends-report.png')),url)
   await guest.click('#copy-score')
   const text=await guest.evaluate(()=>navigator.clipboard.readText())
   assert(text.includes(url)&&!text.includes('#room')&&!text.includes(link.split('=')[1]))

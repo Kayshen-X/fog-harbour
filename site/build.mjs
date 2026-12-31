@@ -1,9 +1,10 @@
 // Only the files below go to GitHub Pages. No server, test fixtures, API
 // forms or native bridge are part of the public runtime.
+import { geometry,encodeArt } from './pack.mjs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
-import { cpSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, unlinkSync } from 'node:fs'
 const require = createRequire(import.meta.url)
 const {buildSync} = require('esbuild')
 const root=resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -18,11 +19,21 @@ const assets=['badge.png','settings.png','portraits.png','logbook.png','insignia
 const script=load('game/game.js')
 const background=script.match(/"url":"(asset\d+\.jpg)"/)?.[1]
 if(!background)throw Error('Expected Nova backdrop')
-const files=[background,...assets,'social.js','SOCIAL-LICENSES.txt','runtime.js','game.js']
+const fleet=geometry(script)
+const webp=name=>name.replace(/\.png$/,'.webp')
+const swapArt=s=>assets.reduce((source,name)=>source.replaceAll(name,webp(name)),s)
+const files=[background,'social.js','SOCIAL-LICENSES.txt','runtime.js']
 mkdirSync(out,{recursive:true})
-const allowed=new Set([...files,'index.html','game.css','pages.js','analytics.js','Firebase-LICENSE.txt','LICENSE','OP-Nova-LICENSE.txt','.nojekyll'])
-for(const f of readdirSync(out)) if(!allowed.has(f))throw Error('Unexpected file in Pages output: '+f)
+const allowed=new Set([...files,...assets.map(webp),fleet.file,'game.js','index.html','game.css','pages.js','analytics.js','Firebase-LICENSE.txt','LICENSE','OP-Nova-LICENSE.txt','.nojekyll'])
+// Retire only generated files with known names; never publish stray files.
+for(const f of readdirSync(out)) if(!allowed.has(f)){
+  if(assets.includes(f)||/^fleet-[0-9a-f]{14}\.bin$/.test(f)) unlinkSync(join(out,f))
+  else throw Error('Unexpected file in Pages output: '+f)
+}
 for(const f of files)cpSync(join(root,'game',f),join(out,f))
+await Promise.all(assets.map(async name=>put(webp(name),await encodeArt(join(root,'game',name)))))
+put(fleet.file,fleet.bytes)
+put('game.js',swapArt(fleet.source))
 for(const f of ['LICENSE','OP-Nova-LICENSE.txt'])cpSync(join(root,f),join(out,f))
 cpSync(join(root,'site/Firebase-LICENSE.txt'),join(out,'Firebase-LICENSE.txt'))
 const base='https://kayshen-x.github.io/fog-harbour/'
@@ -43,9 +54,12 @@ const html=`<!doctype html>
   <meta name="description" content="坐进雾港酒馆，和三个各怀心思的牌手玩一局。OP Nova 3D 诈唬游戏，可直接在线试玩。">
   <meta property="og:title" content="雾港夜局 · Fog Harbour">
   <meta property="og:image" content="${base}badge.png">
-  <link rel="icon" type="image/png" href="./badge.png">
+  <link rel="preload" as="fetch" href="${fleet.file}" crossorigin="anonymous">
+  <link rel="preload" as="image" href="faces.webp">
+  <link rel="preload" as="image" href="plates.webp">
+  <link rel="icon" type="image/webp" href="./badge.png">
   <title>雾港夜局 · Fog Harbour</title>
-  <link rel="stylesheet" href="./game.css">
+  <link rel="stylesheet" href="./game.css?v=12">
 </head>
 <body>
   <main>
@@ -55,11 +69,11 @@ const html=`<!doctype html>
   ${load('social/panel.html')}
   ${load('site/panel.html')}
   <script src="runtime.js"></script>
-  <script src="game.js"></script>
+  <script src="game.js?v=${fleet.file}"></script>
 </body></html>`
-put('index.html',html)
+put('index.html',swapArt(html))
 put('.nojekyll','')
-put('game.css',load('game/game.css')+'\n'+load('site/pages.css'))
+put('game.css',swapArt(load('game/game.css')+'\n'+load('site/pages.css')))
 const sound=load('bridge/port.js').match(/  \/\/ Original foley,[\s\S]+?(?=  window\.harbourHost=)/)?.[0]
 if(!sound)throw Error('Missing local sound effects')
 put('pages.js',load('site/pages.js').replace('/* NOVA_SFX */',sound).replace('HAS_FIREBASE_CONFIG',String(!!key)))

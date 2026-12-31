@@ -24,6 +24,6 @@
 ## 构建
 
 1. 使用 Node.js 22 或更高版本运行 `npm ci` 和 `npm test`。
-2. `npm run build:pages` 只将白名单中的文件写入 `site-out/`。在该目录启动静态服务器即可预览。运行 `npm run test:pages` 测试站点资源、出牌和统计开关。测试使用本地 Chrome 和模拟的统计端点，可用 `CHROME_BIN` 指定浏览器。
+2. `npm run build:pages` 只将白名单中的文件写入 `site-out/`。部署时会把贴图转成 WebP，并将 Nova 原始顶点与索引独立打包为压缩文件，与界面并行加载。在该目录启动静态服务器即可预览。浏览器需要支持 WebGL 和 DecompressionStream。运行 `npm run test:pages` 测试站点资源、出牌和统计开关。测试使用本地 Chrome 和模拟的统计端点，可用 `CHROME_BIN` 指定浏览器。
 3. 仓库设置中将 Pages 来源设为 GitHub Actions。推送 main 后，工作流完成验证并发布。默认不提交生成目录。
 4. 官方站点在构建时从仓库变量 `FIREBASE_WEB_API_KEY` 读取 Firebase 的[公开 Web 客户端配置](https://firebase.google.com/docs/projects/api-keys)。此值随网页发送给浏览器，绝不能用服务账号、模型密钥或管理凭证代替。派生项目如需统计，请替换 [analytics.mjs](analytics.mjs) 中的 Firebase 标识、[pages.js](pages.js) 中的主机与路径以及构建和测试内的固定网址。勿复用本项目统计数据流。
