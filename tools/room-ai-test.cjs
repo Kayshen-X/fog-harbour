@@ -64,12 +64,15 @@ function stub(r,isHost){
   const editor=local?host:host.frameLocator('#npc-window iframe')
   const open=async id=>{
     await host.click('#friends-list button[data-seat="'+id+'"]')
-    await editor.locator('#settings[open]').waitFor({timeout:18000})
+    await editor.locator('#settings[open][data-seat="'+id+'"]').waitFor({timeout:24000})
+    await editor.locator('#settings').evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true)))))
   }
   const configure=async id=>{
     await open(id)
     assert(!await editor.locator('#on').isChecked())
-    await editor.locator('[data-api='+roles[id]+']').click()
+    const proto=editor.locator('[data-api='+roles[id]+']')
+    await proto.click()
+    await editor.locator('[data-api='+roles[id]+'][aria-pressed=true]').waitFor({timeout:2500})
     await editor.locator('#base').fill('https://gateway-'+id+'.test/v1')
     await editor.locator('#model').fill('test-seat-'+id)
     await editor.locator('#secret').fill(secret+id)
