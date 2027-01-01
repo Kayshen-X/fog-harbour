@@ -71,10 +71,18 @@ const chrome=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications
     if(!live){
       // Check the actual anchor activation, without contacting X.
       await page.context().route('https://x.com/**',r=>r.fulfill({contentType:'text/plain',body:'Profile link test'}))
-      const popupPromise=page.waitForEvent('popup',{timeout:10000})
-      await creator.click()
-      const popup=await popupPromise
-      await popup.waitForLoadState('domcontentloaded')
+      // Observe the isolated page at the browser context level. An opener-free
+      // tab doesn't always report a popup event on its originating page.
+      const point=await creator.evaluate(a=>{
+        const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
+        if(!a.contains(document.elementFromPoint(x,y)))throw Error('Creator link is covered')
+        return {x,y}
+      })
+      const [popup]=await Promise.all([
+        page.context().waitForEvent('page',{timeout:60000}),
+        page.mouse.click(point.x,point.y)
+      ])
+      await popup.waitForURL(profile,{waitUntil:'domcontentloaded',timeout:30000})
       assert.equal(popup.url(),profile)
       assert.equal(await popup.evaluate(()=>window.opener===null&&!document.referrer),true)
       await popup.close()
