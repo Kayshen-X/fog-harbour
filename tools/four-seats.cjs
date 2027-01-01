@@ -5,7 +5,7 @@ const wait=(p,fn)=>p.waitForFunction(fn,null,{timeout:40000})
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined),args:['--enable-unsafe-swiftshader']})
  try{
   async function seat(url,i){
-    const p=await b.newPage({viewport:i===3?{width:390,height:844}:{width:960,height:540}})
+    const p=await b.newPage({serviceWorkers:'block',viewport:i===3?{width:390,height:844}:{width:960,height:540}})
     await p.route(root+'**',r=>{
       const file=new URL(r.request().url()).pathname.slice('/fog-harbour/'.length)||'index.html'
       if(!/^[a-z0-9.-]+$/i.test(file))return r.abort()
@@ -16,9 +16,9 @@ const wait=(p,fn)=>p.waitForFunction(fn,null,{timeout:40000})
     if(!i)await p.evaluate(()=>fogFriends.open())
     await p.fill('#nick','好友'+(i+1));await p.click(i?'#join-room':'#host-room')
     if(i===4) {
-      await wait(p,()=>fogFriends.table.error)
+      await wait(p,()=>fogFriends.table?.error)
       assert.match(await p.textContent('#room-message'),/坐满/)
-    }else await wait(p,()=>fogFriends.table.ready)
+    }else await wait(p,()=>fogFriends.table?.ready)
     return p
   }
   const owner=await seat(root,0),invite=await owner.inputValue('#link-out')

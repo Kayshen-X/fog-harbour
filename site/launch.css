@@ -1,0 +1,4 @@
+#status:not([hidden]){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:18px;text-align:center;background:radial-gradient(ellipse at center,#1c4343,#0a1a22 57%,#060e14);color:#e6c88f}
+#status strong{font:800 24px "Songti SC",serif;color:#ffdf9d;letter-spacing:3px;text-shadow:0 1px 5px #031923}
+#status span{font-size:14px;color:#d2cdbf}
+#status img{filter:drop-shadow(0 0 22px #ffc5734d)}

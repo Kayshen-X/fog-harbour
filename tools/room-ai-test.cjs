@@ -41,7 +41,7 @@ function stub(r,isHost){
  const b=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined),args:['--enable-unsafe-swiftshader','--disable-background-networking']})
  let host,guest
  async function page(isHost,url){
-  const p=await b.newPage({viewport:{width:1280,height:720}})
+  const p=await b.newPage({serviceWorkers:'block',viewport:{width:1280,height:720}})
   p.on('pageerror',e=>failures.push(e.message.slice(0,150)))
   p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,170))})
   await p.addInitScript(()=>{try{localStorage.setItem('fog-harbour:analytics-v1','no')}catch{}})
@@ -96,8 +96,8 @@ function stub(r,isHost){
   guest=await page(false,local?home+'#room='+invite.split('#room=')[1]:invite)
   await guest.fill('#nick','访客乙');await guest.click('#join-room')
   for(let attempt=0;attempt<3;attempt++){
-    await sleepUntil(guest,()=>fogFriends.table.ready||fogFriends.table.error)
-    if(await guest.evaluate(()=>fogFriends.table.ready))break
+    await sleepUntil(guest,()=>fogFriends.table?.ready||fogFriends.table?.error)
+    if(await guest.evaluate(()=>fogFriends.table?.ready))break
     console.log('Retry after:',await guest.textContent('#room-message'))
     if(attempt===2)throw Error('Signaling failed')
     await guest.click('#room-retry')

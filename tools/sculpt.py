@@ -424,17 +424,18 @@ def torso(kind,coat,lapel,shirt):
     if kind=='ram':
         for i in range(12):orb(gold,.163+.017*i,.12-.068*sin(i*.27),.309-i*.006,.011,k=7,r=5)
     save(kind+'coat',kind+' coat')
+def ann(r1,r2,y,c,d=None,h=None,k=112,noise=0):
+    def point(r,a,h):return (r*cos(a),h,r*sin(a))
+    h=y if h is None else h
+    for i in range(k):
+        a=i*2*pi/k;b=(i+1)*2*pi/k
+        v=1+random.uniform(-noise,noise)
+        ca=rgb(c)*v;cb=rgb(d if d is not None else c)*v
+        face([point(r1,a,y),point(r1,b,y),point(r2,b,h),point(r2,a,h)],[ca,ca,cb,cb])
 def table():
     # velvet, walnut end grain and brass marquetry
     loft('6f3225',[(-.21,1.954,1.954,0,0,.51),(-.157,1.99,1.99),(-.067,2,2),(-.031,1.991,1.991)],96,cap=False)
     def point(r,a,h):return (r*cos(a),h,r*sin(a))
-    def ann(r1,r2,y,c,d=None,h=None,k=112,noise=0):
-        h=y if h is None else h
-        for i in range(k):
-            a=i*2*pi/k;b=(i+1)*2*pi/k
-            v=1+random.uniform(-noise,noise)
-            ca=rgb(c)*v;cb=rgb(d if d is not None else c)*v
-            face([point(r1,a,y),point(r1,b,y),point(r2,b,h),point(r2,a,h)],[ca,ca,cb,cb])
     rings=[(.0001,'327277'),(.37,'276666'),(.67,'225a59'),(1.04,'19494a'),(1.45,'153738'),(1.65,'0c252e')]
     for (a,c),(b,d) in zip(rings,rings[1:]):ann(a,b,0,c,d,noise=.017)
     for i in range(29):
@@ -531,14 +532,13 @@ def lantern():
         curl('915f2b',[(.091*cos(a),.083,.091*sin(a)),(.093*cos(a+.53),.176,.093*sin(a+.53)),(.091*cos(a+1.05),.22,.091*sin(a+1.05))],.003,k=5)
     circle('cb9148',0,.345,0,.048,.009,k=14)
 
-def arrangement():
-    # Keep one draw call for stationary props. The three free asset slots
-    # are used for independent articulated grips.
-    elements=[
+def prop_layout():
+    return [
         (lantern,[(-1.14,.024,-1.25,1.23,.31),(1.185,.024,-1.213,1.1,.31),(-1.544,.024,.98,1.36,.31)]),
         (bottle,[(1.484,.012,.911,1.09,-.42),(-1.305,.026,-1.132,.83,.3)]),
         (goblet,[(-1.194,.01,.953,1.06,.08),(1.181,.01,.991,1.15,-.04)])]
-    for draw,items in elements:
+def arrangement():
+    for draw,items in prop_layout():
         i=len(pos);j=len(idx)
         draw()
         P=A(pos[i:]);N=A(norm[i:]);C=col[i:];I=A(idx[j:])-i
@@ -595,12 +595,14 @@ def grip(role):
         orb('df973c',.037,.044,.099,.022,.023,.012)
         orb('49bbb4',.038,.045,.112,.014,.015,.007)
     save(role+'paw',role+' · grip')
-if __name__=='__main__':
+def cast():
     cat();owl();ram()
     torso('lynx','195051','2d8178','ffe2bc')
     torso('owl','192943','3c5274','edd3a8')
     torso('ram','6f2038','af3940','eece9b')
-    arrangement();playingcard()
+    playingcard()
     for role in ['lynx','owl','ram']:grip(role)
+if __name__=='__main__':
+    cast();arrangement()
     (root/'bridge/eyes.json').write_text(json.dumps(rigs,indent=2))
     (root/'src/dims.js').write_text('const dims='+json.dumps(dims,indent=1)+';\n')

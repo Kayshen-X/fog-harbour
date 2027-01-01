@@ -1,6 +1,6 @@
 import {installCreator} from './creator.mjs'
-import {Room, parseCode, savedRoom} from './room.mjs'
-import {base, qr, report, summary} from './report.mjs'
+import {parseCode, savedRoom, base, summary} from './identity.mjs'
+let qr,joining=false
 
 const $=id=>document.getElementById(id)
 const modal=$('friends'),card=$('score-sheet'),msg=$('room-message')
@@ -96,10 +96,17 @@ function sync(r){
   wasOffline=!r.ready
   if(modal.open)updateLobby()
 }
-function enter(opts){
-  if(room)return
+async function enter(opts){
+  if(room||joining)return
+  joining=true
+  if(!modal.open)open()
+  $('host-room').disabled=$('join-room').disabled=true
   clearTimeout(noticeId)
+  msg.textContent='正在准备联机…'
   try{
+    const [{Room},art]=await Promise.all([import('./room.mjs'),import('./report.mjs')])
+    if(!modal.open)return
+    qr=art.qr
     // On a reload the room can be recovered before the local AI scripts
     // have finished loading. Resolve their entry points only on use.
     const bots=opts.owner?{
@@ -114,7 +121,8 @@ function enter(opts){
     room=new Room({...opts,bots},sync)
     latest=null
     open()
-  }catch{status('浏览器无法建立联机，请检查网络并重试。')}
+  }catch{status('联机组件未能载入，请检查网络后重试。')}
+  finally{joining=false;$('host-room').disabled=$('join-room').disabled=false}
 }
 function leave(){
   wasOffline=false;room?.close();room=null;latest=null;askedLeave=false
@@ -171,6 +179,7 @@ async function showScore(input){
   scoreNote('正在绘制战报…')
   window.dispatchEvent(new Event("fog-modal"));card.showModal();card.scrollTop=0
   try{
+    const {report}=await import('./report.mjs')
     const blob=await report(canvas,score)
     file=new File([blob],'雾港夜局-'+(input.won?'灯火长明':'船灯已熄')+'.png',{type:'image/png'})
     $('save-score').disabled=$('send-score').disabled=false

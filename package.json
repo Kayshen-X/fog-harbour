@@ -11,6 +11,7 @@
     "build:pages": "node site/build.mjs",
     "test": "node tools/matches.cjs && node --test site/test.mjs social/dealer.test.mjs",
     "test:pages": "node tools/pages-test.cjs",
+    "test:boot": "node tools/load-test.cjs --no-assets --label=core",
     "test:api": "python3 tools/mock.py",
     "test:rooms": "node tools/rooms-test.cjs",
     "test:room-ai": "node tools/room-ai-test.cjs"

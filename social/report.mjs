@@ -1,6 +1,6 @@
+import {base} from './identity.mjs'
 import {handle} from './creator.mjs'
 import QRCode from 'qrcode'
-export const base='https://kayshen-x.github.io/fog-harbour/'
 export function qr(canvas,url,w=200){
   // Render the modules directly. A fixed four-module margin works at any DPI.
   const code=QRCode.create(url,{errorCorrectionLevel:'M'}).modules
@@ -48,4 +48,3 @@ export async function report(canvas,s){
   text('在 X 上关注作者  '+handle,94,1446,26,grey,'system-ui','left',500)
   return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('无法生成战报')),'image/png'))
 }
-export const summary=s=>'《雾港夜局》'+(s.online?'好友局':'单人局')+' · '+(s.won?'赢到最后':'船灯已熄')+'｜共 '+s.round+' 轮，识破 '+s.hits+'/'+s.checks+'，诈唬过关 '+s.escaped+'/'+s.bluffs+'。要不要来一局？'

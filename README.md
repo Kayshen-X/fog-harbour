@@ -41,7 +41,7 @@
 
 ## 开局
 
-- **GitHub Pages**　[打开网页版](https://kayshen-x.github.io/fog-harbour/)直接开局。可以单人试玩或邀请好友。房主可在好友房按席配置跨域网关。
+- **GitHub Pages**　[打开网页版](https://kayshen-x.github.io/fog-harbour/)直接开局。首手使用可直接操作的轻量 3D 场景，高清模型在后台加载。可以单人试玩或邀请好友。房主可在好友房按席配置跨域网关。
 - **Mac**　在项目根目录运行 `tools/mac.sh` 构建，再双击 `雾港夜局.app`。支持 Apple 芯片、macOS 14 或更高版本，运行不需要另装引擎或 Python。应用使用本地临时签名，未做 Apple 公证。
 - **浏览器连接 AI**　双击 `启动 AI 牌局.command`。使用 Python 3 标准库在 127.0.0.1 随机端口启动服务，默认打开本机浏览器。也可以在本目录执行 `python3 bridge/server.py`。终端按 Control + C 关闭服务。
 - **纯离线**　双击 `game/index.html`，在支持 WebGL 的浏览器中玩完整牌局。单人游戏可离线玩，好友房需要联网。直接打开文件不能接入模型。

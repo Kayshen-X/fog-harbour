@@ -14,7 +14,7 @@ async function shot(p,name){await p.screenshot({path:path.join(output,name+'.png
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined),headless:true,args:['--enable-unsafe-swiftshader','--no-first-run','--disable-background-networking']})
  const errors=[],clients=[]
  async function get(link){
-  const p=await b.newPage({viewport:{width:1280,height:720},permissions:['clipboard-read','clipboard-write']})
+  const p=await b.newPage({serviceWorkers:'block',viewport:{width:1280,height:720},permissions:['clipboard-read','clipboard-write']})
   clients.push(p)
   p.on('requestfailed',req=>{if(live)console.log('resource',new URL(req.url()).pathname.slice(-40),req.failure()?.errorText)})
   p.on('pageerror',e=>errors.push(e.message.slice(0,240)))
@@ -58,7 +58,7 @@ async function shot(p,name){await p.screenshot({path:path.join(output,name+'.png
   assert.equal((await guest.inputValue('#room-code')).replaceAll('-',''),link.split('=')[1])
   await guest.fill('#nick','小七')
   await guest.click('#join-room')
-  await wait(guest,()=>fogFriends.table.ready&&fogFriends.table.seat===1)
+  await wait(guest,()=>fogFriends.table?.ready&&fogFriends.table.seat===1)
   await wait(host,()=>!document.getElementById('room-start').disabled)
   console.log('linked host and guest')
   await wait(guest,()=>document.getElementById('status').hidden,110000)
@@ -98,8 +98,8 @@ async function shot(p,name){await p.screenshot({path:path.join(output,name+'.png
   assert.equal(a.last.cards[0],peek);assert.deepEqual(a.last.cards,c.last.cards)
   assert.equal(c.checks,1);assert.equal(a.checks,0)
   await host.reload({waitUntil:'domcontentloaded',timeout:60000})
-  await wait(host,()=>window.fogFriends?.current&&fogFriends.table.ready)
-  await wait(guest,()=>window.fogFriends?.table.ready&&fogFriends.current?.view.round>=2,45000)
+  await wait(host,()=>window.fogFriends?.current&&fogFriends.table?.ready)
+  await wait(guest,()=>window.fogFriends?.table?.ready&&fogFriends.current?.view.round>=2,45000)
   console.log('challenge and host rejoin OK')
   // Accelerate remaining timers in this test instance only.
   await host.evaluate(()=>{
@@ -124,7 +124,7 @@ async function shot(p,name){await p.screenshot({path:path.join(output,name+'.png
   await host.evaluate(()=>fogFriends.lobby())
   await wait(guest,()=>!fogFriends.current&&document.getElementById('friends').open)
   await host.click('#room-leave');await host.click('#room-leave')
-  await wait(guest,()=>fogFriends.table.error)
+  await wait(guest,()=>fogFriends.table?.error)
   assert.deepEqual(errors,[])
   console.log('rematch, report PNG, redacted share and room close OK')
  }catch(e){

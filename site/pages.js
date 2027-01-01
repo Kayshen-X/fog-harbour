@@ -12,10 +12,14 @@
     try { localStorage.setItem(key, decision) } catch {}
     opt.checked = decision === 'yes'
     if (opt.checked) {
-      loading ??= import('./analytics.js').catch(() => null)
+      loading ??= new Promise(resolve=>{
+        document.addEventListener('fog-ready',resolve,{once:true})
+        if(document.getElementById('status').hidden)resolve()
+      }).then(()=>opt.checked?import('./analytics.js'):null).catch(()=>null)
       loading.then(m => { if (opt.checked) m?.enable() })
     } else {
       loading?.then(m => { if (!opt.checked) m?.disable() })
+      loading=null
     }
   }
   function event(name,round,flag) {
@@ -24,6 +28,11 @@
   opt.disabled = !supported
   if (!supported) $('status-text').textContent = '当前浏览器或部署环境已停用统计。'
   if (supported && decision !== 'no') save(true)
+  if('serviceWorker' in navigator && location.pathname.startsWith('/fog-harbour/')){
+    document.addEventListener('fog-ready',()=>{
+      navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})
+    },{once:true})
+  }
   opt.onchange = () => save(opt.checked)
   window.addEventListener('storage', e => {
     if (e.key === key && supported && e.newValue !== decision && e.newValue === 'no') save(false)

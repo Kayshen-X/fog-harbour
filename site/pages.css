@@ -12,3 +12,7 @@
 #npc-window{background:transparent;border:0;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;overflow:hidden;padding:0;margin:auto}
 #npc-window::backdrop{background:#020b0ebd;backdrop-filter:blur(7px)}
 #npc-window iframe{width:100%;height:100%;display:block;border:none}
+
+/* Buttons in rooms remain legible before their decorative texture arrives. */
+.room-panel .brass.primary{color:#ffecb8;text-shadow:0 1px 3px #48290d,0 0 3px #321607}
+.room-panel .brass.primary:hover{color:#fff}

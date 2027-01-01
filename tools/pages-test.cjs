@@ -11,7 +11,7 @@ const chrome=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications
   const b=await chromium.launch({...(chrome?{executablePath:chrome}:{channel:'chrome'}),headless:true,
     args:['--disable-background-networking','--enable-unsafe-swiftshader','--no-first-run']})
   try{
-    const page=await b.newPage({viewport:{width:1280,height:720}})
+    const page=await b.newPage({serviceWorkers:'block',viewport:{width:1280,height:720}})
     const problems=[],counts=[],responses=[]
     let moduleLoaded=0
     page.on('pageerror',e=>problems.push(e.message))

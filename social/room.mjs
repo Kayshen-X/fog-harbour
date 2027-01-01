@@ -3,24 +3,7 @@
 import {Peer} from 'peerjs'
 import {makeDealer} from 'fog:engine'
 
-const alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
-export const randomId=(n=16)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('')
-export function parseCode(value){
-  const raw=value.trim().split('#room=').at(-1).replace(/[-\s]/g,'').toUpperCase()
-  return raw.length===16&&[...raw].every(c=>alphabet.includes(c))?raw:''
-}
-const clean=name=>Array.from(String(name||'').normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'')).slice(0,4).join('')
-const storage='fog:friends:v1'
-export function savedRoom(){
-  try{
-    const s=JSON.parse(sessionStorage.getItem(storage))
-    if(s&&parseCode(s.code)&&s.at>Date.now()-2*60*60*1000)return s
-  }catch{}
-  return null
-}
-function store(value){
-  try{if(value)sessionStorage.setItem(storage,JSON.stringify({...value,at:Date.now()}));else sessionStorage.removeItem(storage)}catch{}
-}
+import {randomId,clean,store} from './identity.mjs'
 function send(c,m){
   if(c?.open)try{c.send(m);return true}catch{}
   return false
