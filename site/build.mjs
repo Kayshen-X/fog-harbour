@@ -46,7 +46,7 @@ put('npc.html',swapArt(`<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="${npcPolicy}">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="./game.css?v=13">
+<link rel="stylesheet" href="./game.css?v=131">
 <link rel="stylesheet" href="./npc-frame.css"><title>配置空位</title></head>
 <body data-room-gateway="true">${markup}
 <script src="protocol.js"></script><script src="npc-port.js"></script><script src="npc-frame.js"></script>
@@ -77,7 +77,7 @@ const html=`<!doctype html>
   <link rel="preload" as="image" href="plates.webp">
   <link rel="icon" type="image/webp" href="./badge.png">
   <title>雾港夜局 · Fog Harbour</title>
-  <link rel="stylesheet" href="./game.css?v=13">
+  <link rel="stylesheet" href="./game.css?v=131">
 </head>
 <body>
   <main>
@@ -85,7 +85,7 @@ const html=`<!doctype html>
     <p id="status" role="status">正在点亮雾港的船灯…</p>
   </main>
   <script src="npc-host.js"></script>
-  ${load('social/panel.html').replace('src="social.js"','src="social.js?v=13"')}
+  ${load('social/panel.html').replace('src="social.js"','src="social.js?v=131"')}
   ${load('site/panel.html')}
   <script src="runtime.js"></script>
   <script src="game.js?v=13-${fleet.file}"></script>

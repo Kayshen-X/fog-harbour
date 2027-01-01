@@ -63,6 +63,23 @@ const chrome=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications
     await word('你先出')
     assert.equal(await page.locator('input[type=password]').count(),0)
     assert.equal(await page.locator('#status').isVisible(),false)
+    const profile='https://x.com/kayshen_xu'
+    const creator=page.locator('#table-creator a')
+    await creator.waitFor({state:'visible'})
+    const links=await page.locator('.creator-link').evaluateAll(list=>list.map(a=>[a.href,a.target,a.rel,a.referrerPolicy]))
+    assert.deepEqual(links,Array.from({length:3},()=>[profile,'_blank','noopener noreferrer','no-referrer']))
+    if(!live){
+      // Check the actual anchor activation, without contacting X.
+      await page.context().route('https://x.com/**',r=>r.fulfill({contentType:'text/plain',body:'Profile link test'}))
+      const popupPromise=page.waitForEvent('popup',{timeout:10000})
+      await creator.click()
+      const popup=await popupPromise
+      await popup.waitForLoadState('domcontentloaded')
+      assert.equal(popup.url(),profile)
+      assert.equal(await popup.evaluate(()=>window.opener===null&&!document.referrer),true)
+      await popup.close()
+      await page.bringToFront()
+    }
     const on=page.locator('#on')
     const instrumented=await on.isEnabled()
     if(live)assert.ok(instrumented,'expected Analytics in production')
@@ -87,6 +104,8 @@ const chrome=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications
     if(!live){
       await page.reload({waitUntil:'domcontentloaded'});await word('你先出')
       await page.mouse.click(998,41);await page.waitForSelector('dialog[open]')
+      assert.ok(await page.locator('#settings .creator-link').isVisible())
+      assert.equal(await creator.isVisible(),false)
       if(instrumented)await on.uncheck()
       await page.click('#apply')
       await page.evaluate(()=>window.words.clear());await word('好友房')
@@ -110,6 +129,7 @@ const chrome=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications
       await page.evaluate(()=>fogNPCs.destroy())
       await page.evaluate(()=>window.fogFriends.showScore({online:false,won:true,round:5,hits:1,checks:2,escaped:2,bluffs:3}))
       await page.waitForSelector('#score-sheet[open] #save-score:enabled')
+      assert.ok(await page.locator('#score-sheet .creator-link').isVisible())
       const png=await page.evaluate(()=>document.getElementById('score-card').toDataURL('image/png'))
       const {data,info}=await require('sharp')(Buffer.from(png.split(',')[1],'base64')).ensureAlpha().raw().toBuffer({resolveWithObject:true})
       assert.equal(require('jsqr')(new Uint8ClampedArray(data),info.width,info.height)?.data,url)

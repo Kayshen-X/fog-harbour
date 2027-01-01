@@ -92,3 +92,38 @@
 #friends-list .ai-seat small{color:#92e4ca}
 #friends #ai-notice{color:#9ce3c8;margin-bottom:0}
 @media(max-width:450px){#friends .room-panel{padding:16px}#friends-list .place,#friends-list button.place{grid-template-columns:27px 1fr;gap:1px 5px;padding:6px}#friends-list .portrait{width:27px;height:27px}#friends-list button.place{grid-template-columns:27px 1fr auto}#friends-list .place strong{font-size:14px}#friends-list button span{padding:3px;font-size:11px}#friends-list .place small{font-size:11px}}
+
+/* Align with the 1280 × 720 Nova scene, including the letterbox on phones. */
+#table-creator{position:fixed;top:50%;left:50%;width:min(100vw,177.77778dvh);aspect-ratio:16/9;transform:translate(-50%,-50%);pointer-events:none;container-type:inline-size}
+.creator-link,#settings .creator-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  padding:9px 14px;background:linear-gradient(155deg,#14282de8,#0a1119f7);
+  color:#ffe1aa;border:1px solid #c39c59a6;border-radius:24px;
+  box-shadow:0 2px 7px #03070c54,inset 0 1px 0 #ffe19c12;
+  font:650 14px/1.3 system-ui,"PingFang SC",sans-serif;text-decoration:none;
+  transition:background .16s,border-color .16s;touch-action:manipulation
+}
+.creator-link svg,#settings .creator-link svg{width:1.07em;height:1.07em;color:#fff2d6;stroke:none;flex:none}
+.creator-link b{font:500 13px/1.3 system-ui;color:#b8dcd4}
+.creator-link:hover,#settings .creator-link:hover{border-color:#ffd17c;color:#fff4dc;background:#20413f;text-decoration:none}
+.creator-link:focus-visible{outline:2px solid #ffd584;outline-offset:3px}
+#table-creator .creator-link{
+ position:absolute;pointer-events:auto;left:33.3%;top:3.05%;width:8.8%;height:5.55%;
+ padding:0;gap:.54cqw;font-size:1.22cqw;letter-spacing:.02em
+}
+#table-creator .creator-link:after{content:"";position:absolute;inset:-5px 0}
+#settings header .creator-link{margin-left:auto}
+#settings header .creator-link+#x{margin-left:0}
+#settings.room-editor .creator-link,body:has(dialog[open],#status:not([hidden])) #table-creator{display:none}
+#score-sheet .creator-link{align-self:center;margin:0 auto;max-width:100%}
+@media(max-width:620px){
+  #settings .creator-link{padding:7px 10px;font-size:13px}
+  #settings .creator-link b{display:none}
+}
+@media(max-width:405px){
+  #settings .creator-link{padding:8px}
+  #settings .creator-link span{display:none}
+}
+@media(orientation:portrait){
+  #table-creator .creator-link{width:auto;height:auto;top:calc(100% + 20px);left:50%;transform:translateX(-50%);font-size:14px;padding:9px 15px;gap:7px}
+}

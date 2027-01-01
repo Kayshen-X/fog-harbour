@@ -2,7 +2,7 @@
 
 # 雾港夜局 · Fog Harbour
 
-[在线试玩](https://kayshen-x.github.io/fog-harbour/) · [AI 牌手](#ai) · [OP Nova](https://github.com/ZSeven-W/op-nova) · [MIT](LICENSE)
+[在线试玩](https://kayshen-x.github.io/fog-harbour/) · [在 X 上关注作者 @kayshen_xu](https://x.com/kayshen_xu) · [AI 牌手](#ai) · [OP Nova](https://github.com/ZSeven-W/op-nova) · [MIT](LICENSE)
 
 用 OP Nova 制作的 3D 诈唬游戏。支持 2–4 人好友房、二维码邀请和战报分享。好友房的空位默认是普通人机，房主可以逐席接入 Chat Completions、OpenAI Responses 和 Anthropic Messages。
 

@@ -68,6 +68,15 @@ final class Table: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRe
         browser.loadFileURL(index,allowingReadAccessTo:index.deletingLastPathComponent())
     }
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if navigationAction.navigationType == .linkActivated,
+           navigationAction.sourceFrame.isMainFrame,
+           webView.url?.standardizedFileURL == index,
+           let url = navigationAction.request.url,
+           url.absoluteString == "https://x.com/kayshen_xu" {
+            decisionHandler(.cancel)
+            if !test {NSWorkspace.shared.open(url)}
+            return
+        }
         decisionHandler(navigationAction.request.url?.standardizedFileURL == index ? .allow:.cancel)
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -79,6 +88,8 @@ final class Table: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRe
         for(let i=0;i<50&&!by('status').hidden;i++)await wait(90);
         if(!by('status').hidden)return by('status').textContent;
         if(!window.harbourHost)return 'bridge missing';
+        const links=[...document.querySelectorAll('a.creator-link')];
+        if(links.length!==3||links.some(a=>a.href!=='https://x.com/kayshen_xu'||a.target!=='_self'))return 'creator links missing';
         if(!window.nextFrame)return 'tick missing';
         nextFrame(50);
         if(!by('status').hidden)return by('status').textContent;

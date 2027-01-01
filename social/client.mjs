@@ -1,3 +1,4 @@
+import {installCreator} from './creator.mjs'
 import {Room, parseCode, savedRoom} from './room.mjs'
 import {base, qr, report, summary} from './report.mjs'
 
@@ -220,6 +221,8 @@ window.fogFriends={
   remaining:()=>Math.max(0,Math.ceil(((room?.deadline||0)-Date.now())/1000)),
   lobby(){if(room?.owner)room.lobby();open()}
 }
+// The settings markup is parsed after this bundle.
+document.addEventListener('DOMContentLoaded',installCreator,{once:true})
 const old=savedRoom()
 if(invite){
   field.value=invite.match(/.{4}/g).join('-')

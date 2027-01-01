@@ -1,3 +1,4 @@
+import {handle} from './creator.mjs'
 import QRCode from 'qrcode'
 export const base='https://kayshen-x.github.io/fog-harbour/'
 export function qr(canvas,url,w=200){
@@ -44,6 +45,7 @@ export async function report(canvas,s){
   c.drawImage(q,752,1274)
   text('来雾港，和我赌一局胆量。',94,1325,43,cream,song,'left')
   text('扫码试玩   /   FOG HARBOUR',94,1394,27,gold,'system-ui','left',600)
+  text('在 X 上关注作者  '+handle,94,1446,26,grey,'system-ui','left',500)
   return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('无法生成战报')),'image/png'))
 }
 export const summary=s=>'《雾港夜局》'+(s.online?'好友局':'单人局')+' · '+(s.won?'赢到最后':'船灯已熄')+'｜共 '+s.round+' 轮，识破 '+s.hits+'/'+s.checks+'，诈唬过关 '+s.escaped+'/'+s.bluffs+'。要不要来一局？'
